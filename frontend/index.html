@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>FS AI NetMonitor — Free Network Monitoring</title>
+<meta name="description" content="FS AI NetMonitor v1.0.0 — free network monitoring by FS AI. Every result shows how it was measured. English + Bangla.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233478F6'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='36' font-weight='700' fill='white' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main" data-i18n="skipLink">Skip to main content</a>
+
+<!-- Global shell (design-pack MATCH 2026-12-18): top bar + search row +
+     centered content column + fixed bottom icon nav on ALL widths.
+     No sidebar anywhere. -->
+<header class="topband">
+  <div class="col shellgrid">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">N</span>
+      <span class="brandtext">
+        <b class="brand-wide">FS AI NETMONITOR</b><b class="brand-narrow">NETMONITOR</b>
+        <span class="brandsub-wide">NETWORK INTELLIGENCE</span><span class="brandsub-narrow">FS AI NETWORK INTELLIGENCE</span>
+      </span>
+    </div>
+    <span class="syspill" id="systemPill"><span class="dot"></span><span data-i18n="systemPill">System</span></span>
+    <div class="searchbox">
+      <span class="searchicon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span>
+      <input id="toolSearch" type="search" autocomplete="off" data-i18n-ph="searchPh" placeholder="Search tools, targets, settings…" aria-label="Search tools" data-i18n-aria="ariaSearch">
+      <div class="searchres" id="searchRes" role="listbox"></div>
+    </div>
+    <div class="langwrap" role="group" aria-label="Language" data-i18n-aria="ariaLanguage">
+      <button class="iconbtn langbtn" id="langBtn" type="button">বাংলা</button>
+      <button class="iconbtn langbtn" id="langEnBtn" type="button">EN</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="col">
+
+  <!-- Home / Network status -->
+  <section class="view on" id="view-dashboard" aria-labelledby="greetHead">
+    <h1 id="greetHead" data-i18n="greetHead">Network status</h1>
+    <p class="lede lede-wide" data-i18n="greetSub">Live network health from verified measurements only. Unknown means no check has run yet.</p>
+    <p class="lede lede-narrow" data-i18n="greetSubMobile">Verified measurements only</p>
+    <div class="hero">
+      <div class="hero-main">
+        <div class="kicker" data-i18n="greetHead">Network status</div>
+        <p class="hero-status"><span class="health" id="healthPill"><span class="dot"></span><span id="healthText" data-i18n="healthUnknown">Unknown — no measurements yet</span></span></p>
+        <p class="small hero-why-wide" id="healthWhy" data-i18n="healthWhy">Run a diagnostic to populate this dashboard.</p>
+        <p class="small hero-why-narrow" data-i18n="healthWhyMobile">Run diagnostics to begin</p>
+      </div>
+      <button class="btn hero-cta" type="button" data-goto-tool="tool-diagfull" data-i18n="btnRunDiagShort">Run diagnostics</button>
+    </div>
+    <div class="grid c2 metrics">
+      <div class="card kpi"><div class="klabel" data-i18n="kpiDown">Download</div><div class="kval" id="kpiDown">—</div><div class="ksub"><span id="kpiDownSub" data-i18n="kpiNone">Not measured</span></div></div>
+      <div class="card kpi"><div class="klabel" data-i18n="kpiUp">Upload</div><div class="kval" id="kpiUp">—</div><div class="ksub"><span id="kpiUpSub" data-i18n="kpiNone">Not measured</span></div></div>
+      <div class="card kpi"><div class="klabel" data-i18n="kpiLat">Latency</div><div class="kval" id="kpiLat">—</div><div class="ksub"><span id="kpiLatSub" data-i18n="kpiNone">Not measured</span></div></div>
+      <div class="card kpi"><div class="klabel" data-i18n="kpiJit">Jitter</div><div class="kval" id="kpiJit">—</div><div class="ksub"><span id="kpiJitSub" data-i18n="kpiNone">Not measured</span></div></div>
+    </div>
+    <button class="btn mobile-cta" type="button" data-goto-tool="tool-diagfull" data-i18n="btnRunDiag">Run full diagnostics</button>
+    <div class="card recent">
+      <div class="cardhead">
+        <h2 data-i18n="recentTitle">Recent activity</h2>
+        <a class="viewall" href="#alltools" data-i18n="viewAll">View all →</a>
+      </div>
+      <div id="sessionList"></div>
+      <button class="recentrow" type="button" data-goto-tool="tool-diagfull">
+        <span class="rr-main"><b data-i18n="recentTransparency">Measurement transparency</b><span data-i18n="recentTransparencySub">Every result includes source, method and timestamp</span></span>
+        <span class="rr-tag" data-i18n="infoLabel">INFO</span>
+      </button>
+      <a class="recentrow" href="#alltools">
+        <span class="rr-main"><b data-i18n="recentTools">Network tools</b><span data-i18n="recentToolsSub">Search DNS, SSL, HTTP and other tools</span></span>
+        <span class="rr-tag" data-i18n="openLabel">OPEN</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Diagnostics -->
+  <section class="view" id="view-diagnostics" aria-label="Full diagnostics" data-i18n-aria="mod02Title">
+    <h1 data-i18n="mod02Title">Full diagnostics</h1>
+    <p class="lede" data-i18n="mod02Lede">One run, clear verdicts, and actionable fixes. Unsupported browser checks are clearly labelled.</p>
+    <article class="card hero-card tool open" id="tool-diagfull">
+      <div class="kicker" data-i18n="diagKicker">Full diagnostic</div>
+      <h2 class="hero-title" data-i18n="diagHeroTitle">Check your connection health</h2>
+      <p class="small" data-i18n="diagHeroSub">DNS · HTTPS latency · jitter · failed probes · IP</p>
+      <div class="hero-body" id="diagHeroBody"></div>
+    </article>
+    <button class="rowcard" type="button" data-goto-tool="tool-ping">
+      <span class="rr-main"><b data-i18n="rowHttps">HTTPS latency</b><span data-i18n="rowHttpsSub">Round-trip time measured from this browser</span></span>
+      <span class="chip real" data-i18n="readyLabel">READY</span>
+    </button>
+    <button class="rowcard" type="button" data-goto-tool="tool-dns">
+      <span class="rr-main"><b data-i18n="rowDns">DNS over HTTPS</b><span data-i18n="rowDnsSub">Resolver response time and returned records</span></span>
+      <span class="chip real" data-i18n="readyLabel">READY</span>
+    </button>
+    <button class="rowcard" type="button" data-goto-tool="tool-jitter">
+      <span class="rr-main"><b data-i18n="rowJitter">Jitter &amp; failed probes</b><span data-i18n="rowJitterSub">HTTPS probe variability; not packet loss</span></span>
+      <span class="chip real" data-i18n="readyLabel">READY</span>
+    </button>
+    <button class="rowcard" type="button" data-goto-tool="tool-trace">
+      <span class="rr-main"><b data-i18n="rowGateway">Gateway / traceroute</b><span data-i18n="rowGatewaySub">Requires supported local agent or probe</span></span>
+      <span class="chip agent" data-i18n="unsupportedLabel">UNSUPPORTED</span>
+    </button>
+    <div id="tools-diagnostics"></div>
+  </section>
+
+  <!-- Speed / Internet performance -->
+  <section class="view" id="view-performance" aria-label="Internet performance" data-i18n-aria="mod03Title">
+    <h1 data-i18n="mod03Title">Internet performance</h1>
+    <p class="lede" data-i18n="mod03Lede">Speed, bufferbloat, jitter and session stability — measured in this browser.</p>
+    <article class="card hero-card tool open" id="tool-speed">
+      <div class="kicker" data-i18n="speedKicker">Speed test</div>
+      <div class="hero-body" id="speedHeroBody"></div>
+    </article>
+    <div class="card resultdetails">
+      <h2 data-i18n="resultDetails">Result details</h2>
+      <div class="rdrow"><span data-i18n="kpiDown">Download</span><b id="rdDown" data-i18n="kpiNone">Not measured</b></div>
+      <div class="rdrow"><span data-i18n="kpiUp">Upload</span><b id="rdUp" data-i18n="kpiNone">Not measured</b></div>
+      <div class="rdrow"><span data-i18n="rdRtt">HTTPS RTT</span><b id="rdRtt" data-i18n="kpiNone">Not measured</b></div>
+      <div class="rdrow"><span data-i18n="rdBytes">Bytes transferred</span><b id="rdBytes" data-i18n="bytesZero">0 bytes</b></div>
+      <div id="planSlot"></div>
+    </div>
+    <div id="tools-performance"></div>
+  </section>
+
+  <!-- IP & DNS -->
+  <section class="view" id="view-ipdns" aria-label="IP and DNS" data-i18n-aria="mod04Title">
+    <h1 data-i18n="mod04Title">IP &amp; DNS</h1>
+    <p class="lede" data-i18n="mod04Lede">DoH lookups, propagation comparison, reverse DNS, IP lookup, subnet/IPv6 calculators, WHOIS/RDAP.</p>
+    <div id="tools-ipdns"></div>
+  </section>
+
+  <!-- Discovery -->
+  <section class="view" id="view-discovery" aria-label="Network discovery" data-i18n-aria="mod05Title">
+    <h1 data-i18n="mod05Title">Network discovery</h1>
+    <p class="lede" data-i18n="mod05Lede">MAC vendor lookup and the 44-brand router login lookup run locally. Port scanning and LAN discovery need the agent.</p>
+    <div id="tools-discovery"></div>
+  </section>
+
+  <!-- Device -->
+  <section class="view" id="view-device" aria-label="Device monitoring" data-i18n-aria="mod06Title">
+    <h1 data-i18n="mod06Title">Device monitoring</h1>
+    <p class="lede" data-i18n="mod06Lede">SNMP and sensor monitoring need the Windows agent. Nothing here is faked from the browser.</p>
+    <div id="tools-device"></div>
+  </section>
+
+  <!-- Packet -->
+  <section class="view" id="view-packet" aria-label="Packet analysis" data-i18n-aria="mod07Title">
+    <h1 data-i18n="mod07Title">Packet analysis</h1>
+    <p class="lede" data-i18n="mod07Lede">Packet capture, bandwidth and Wi-Fi survey need the agent. PCAP stays local by default.</p>
+    <div id="tools-packet"></div>
+  </section>
+
+  <!-- Web monitoring -->
+  <section class="view" id="view-webmon" aria-label="Web monitoring" data-i18n-aria="mod08Title">
+    <h1 data-i18n="mod08Title">Web monitoring</h1>
+    <p class="lede" data-i18n="mod08Lede">Cloud checks run on a schedule with your browser closed, inside the free-tier fair-use budget.</p>
+    <div id="tools-webmon"></div>
+  </section>
+
+  <!-- Security -->
+  <section class="view" id="view-security" aria-label="Security" data-i18n-aria="mod09Title">
+    <h1 data-i18n="mod09Title">Security</h1>
+    <p class="lede" data-i18n="mod09Lede">Browser security tools with their stated limits on the card. DNS leak test needs the agent; malware check is DISABLED.</p>
+    <div id="tools-security"></div>
+  </section>
+
+  <!-- Global checks -->
+  <section class="view" id="view-global" aria-label="Global checks" data-i18n-aria="mod10Title">
+    <h1 data-i18n="mod10Title">Global checks</h1>
+    <p class="lede" data-i18n="mod10Lede">Compare reachability from supported external probe locations. Availability depends on provider limits — the free tier is rate-limited; unlimited monitoring is not promised.</p>
+    <div class="card hero-card">
+      <div class="kicker" data-i18n="globalKicker">Global probe</div>
+      <h2 class="hero-title" data-i18n="globalHeroTitle">Check a public hostname</h2>
+      <div class="rowflex inputrow">
+        <input type="text" id="gpHeroTarget" value="example.com" aria-label="Target" data-i18n-aria="ariaTarget">
+        <button class="btn" type="button" id="gpHeroBtn" data-i18n="btnGlobal">Run global check</button>
+      </div>
+    </div>
+    <div class="card proberesults">
+      <h2 data-i18n="probeResults">Probe results</h2>
+      <p class="small" id="probeNote" data-i18n="probeNone">No global checks have been run in this session.</p>
+      <div id="probeResultsBody">
+        <div class="proberow"><span class="regiontag">NA</span><span class="rr-main"><b data-i18n="regionNA">North America</b><span data-i18n="probePending">Provider response pending</span></span><span class="notrun" data-i18n="notRun">Not run</span></div>
+        <div class="proberow"><span class="regiontag">EU</span><span class="rr-main"><b data-i18n="regionEU">Europe</b><span data-i18n="probePending">Provider response pending</span></span><span class="notrun" data-i18n="notRun">Not run</span></div>
+        <div class="proberow"><span class="regiontag">AP</span><span class="rr-main"><b data-i18n="regionAP">Asia Pacific</b><span data-i18n="probePending">Provider response pending</span></span><span class="notrun" data-i18n="notRun">Not run</span></div>
+      </div>
+    </div>
+    <div id="tools-global"></div>
+  </section>
+
+  <!-- Analytics -->
+  <section class="view" id="view-analytics" aria-label="Analytics and reports" data-i18n-aria="mod11Title">
+    <h1 data-i18n="mod11Title">Analytics &amp; reports</h1>
+    <p class="lede" data-i18n="mod11Lede">Session monitoring in this tab, plus scheduled cloud monitoring on the backend. Reports export as CSV/JSON.</p>
+    <div id="tools-analytics"></div>
+    <div class="card" id="sessionReport"><p class="small" data-i18n="sessionReportEmpty">Nothing measured yet this session.</p></div>
+  </section>
+
+  <!-- AI diagnostics -->
+  <section class="view" id="view-ai" aria-label="AI diagnostics" data-i18n-aria="mod12Title">
+    <h1 data-i18n="mod12Title">AI diagnostics</h1>
+    <p class="lede" data-i18n="aiLede">AI can explain verified results. It cannot create measurements or replace probe evidence.</p>
+    <div class="card hero-card" id="tool-ai">
+      <div class="kicker accent" data-i18n="aiKicker">Evidence-first assistant</div>
+      <h2 class="hero-title" data-i18n="aiAskTitle">Ask about a measured result</h2>
+      <p class="small" data-i18n="aiExample">Example: Why did HTTPS latency increase?</p>
+      <div class="rowflex inputrow">
+        <input type="text" id="aiInput" data-i18n-ph="aiPlaceholder" placeholder="Ask a question about your diagnostics…" aria-label="Ask the AI assistant" data-i18n-aria="btnAskAi">
+        <button class="btn" type="button" id="aiAskBtn" data-i18n="aiAsk">Ask AI</button>
+      </div>
+      <p class="small" data-i18n="aiBody">Engine A answers only from measurements. It never guesses, never runs a scan without your permission, and never changes network settings. Engine B model explanations run within a small daily free allowance; Bangla explanations are Granite-only.</p>
+    </div>
+    <div class="card latestanalysis">
+      <h2 data-i18n="latestAnalysis">Latest analysis</h2>
+      <div id="aiEmpty">
+        <span class="chip unsup" data-i18n="noAnalysis">No analysis yet</span>
+        <h3 class="hero-title" data-i18n="runDiagFirst">Run diagnostics first</h3>
+        <p class="small" data-i18n="aiExplainSub">AI explanations will appear here with evidence references.</p>
+        <ul class="aibullets">
+          <li data-i18n="aiBullet1">Source and method</li>
+          <li data-i18n="aiBullet2">Timestamp and data quality</li>
+          <li data-i18n="aiBullet3">Suggested next step</li>
+        </ul>
+      </div>
+      <div class="out" id="aiOut"></div>
+      <p class="small" data-i18n="confidenceNote">Confidence levels: Confirmed observation / Likely explanation / Possible explanation / Insufficient evidence. An evidence-free question returns “Insufficient evidence”, never a guess.</p>
+    </div>
+  </section>
+
+  <!-- Tool directory -->
+  <section class="view" id="view-alltools" aria-label="Network tools" data-i18n-aria="navAllTools">
+    <h1 data-i18n="navAllTools">Network tools</h1>
+    <p class="lede" data-i18n="allToolsLede">Find a tool quickly. Show execution method and support level before running it.</p>
+    <div class="searchbox dirsearch">
+      <span class="searchicon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span>
+      <input id="dirSearch" type="search" autocomplete="off" data-i18n-ph="toolsSearchPh" placeholder="Search DNS, SSL, HTTP, ports…" aria-label="Search tools" data-i18n-aria="ariaSearch">
+    </div>
+    <p class="small" data-i18n="dirNote">Capability labels: REAL = runs in this browser now · LOCAL = computed on this device, no network · NEEDS AGENT = Windows app required · NEEDS BACKEND = Cloud Probe / scheduler required · UNSUPPORTED = no web page can do this · DISABLED = no trustworthy free source exists.</p>
+    <div id="tools-all"></div>
+  </section>
+
+  <!-- Settings -->
+  <section class="view" id="view-settings" aria-label="Settings" data-i18n-aria="navSettings">
+    <h1 data-i18n="settingsTitle">Settings</h1>
+    <p class="lede" data-i18n="settingsLede">Simple controls for language, privacy, monitoring preferences and workspace security.</p>
+
+    <details class="card setcard" open>
+      <summary>
+        <span class="kicker accent" data-i18n="setGeneral">General</span>
+        <span class="settitle" data-i18n="langLabel">Language</span>
+        <span class="small" data-i18n="langCardSub">English / বাংলা</span>
+        <span class="chev" aria-hidden="true">›</span>
+      </summary>
+      <div class="setbody">
+        <div class="rowflex">
+          <select id="langSelect" aria-label="Language" data-i18n-aria="ariaLanguage">
+            <option value="en">English</option>
+            <option value="bn">বাংলা (Bangla)</option>
+          </select>
+          <select id="themeSelect" aria-label="Theme" data-i18n-aria="ariaTheme">
+            <option value="system" data-i18n="themeSystem">System</option>
+            <option value="light" data-i18n="themeLight">Light</option>
+            <option value="dark" data-i18n="themeDark">Dark</option>
+          </select>
+        </div>
+        <p class="small"><span data-i18n="themeLabel">Theme</span> — <span data-i18n="themePrepaint">Applied before first paint — no light-flash on load.</span></p>
+      </div>
+    </details>
+
+    <details class="card setcard" open>
+      <summary>
+        <span class="kicker accent" data-i18n="setMonitoring">Monitoring</span>
+        <span class="settitle" data-i18n="defaultTestSize">Default test size</span>
+        <span class="small" data-i18n="lightTest">Light test</span>
+        <span class="chev" aria-hidden="true">›</span>
+      </summary>
+      <div class="setbody">
+        <h3 data-i18n="quotaTitle">Quota (free-tier fair use)</h3>
+        <p class="small" data-i18n="quotaBody">Per-organization write budget is enforced by the quota ladder (warn, throttle, pause). When a free quota ends the feature pauses with a clear label — nothing is charged, ever.</p>
+        <p class="small" data-i18n="quotaNote">Free tier limits (design constraints, not targets): Workers 100,000 requests/day · D1 100,000 rows written/day · Workers AI 10,000 Neurons/day · Globalping ~250 tests/hour unauthenticated. No paid overage ever — pause, not pay.</p>
+        <p class="small" data-i18n="sidebarNote">FS AI NetMonitor v1.0.0 — always free, no Pro tier. Free tier only: Workers 100,000 req/day · D1 100,000 rows/day · Globalping ~250 tests/hour.</p>
+      </div>
+    </details>
+
+    <details class="card setcard" open>
+      <summary>
+        <span class="kicker accent" data-i18n="setPrivacyGroup">Privacy</span>
+        <span class="settitle" data-i18n="measurementHistory">Measurement history</span>
+        <span class="small" data-i18n="historySub">Only store configured retention</span>
+        <span class="chev" aria-hidden="true">›</span>
+      </summary>
+      <div class="setbody">
+        <h3 data-i18n="disclosureTitle">Privacy disclosure</h3>
+        <p class="small" data-i18n="disclosureBody">FS AI NetMonitor is operated by FS AI (Bangladesh).</p>
+        <p class="small" data-i18n="channelsNote">Push and Telegram alerts are OFF until their live proofs pass.</p>
+      </div>
+    </details>
+
+    <details class="card setcard" open>
+      <summary>
+        <span class="kicker accent" data-i18n="setSecurity">Security</span>
+        <span class="settitle" data-i18n="activeSessions">Active sessions</span>
+        <span class="small" data-i18n="sessionsSub">View and revoke sessions</span>
+        <span class="chev" aria-hidden="true">›</span>
+      </summary>
+      <div class="setbody">
+        <p class="small" data-i18n="sessionsBody">No session list is shown in this browser view, and no session can be revoked from here. Nothing is faked to fill this card.</p>
+        <h3 data-i18n="windowsTitle">Windows app</h3>
+        <p class="small" data-i18n="windowsBody">Windows agent and advanced tools (including SNMP) are UNMEASURED on real Windows hardware and labelled as such. They are not promised as working until measured.</p>
+      </div>
+    </details>
+
+    <details class="card setcard" open>
+      <summary>
+        <span class="kicker accent" data-i18n="setWorkspace">Workspace</span>
+        <span class="settitle" data-i18n="workspaceMembers">Workspace members</span>
+        <span class="small" data-i18n="workspaceSub">Owner · Members</span>
+        <span class="chev" aria-hidden="true">›</span>
+      </summary>
+      <div class="setbody">
+        <p class="small" data-i18n="workspaceBody">Workspace member management is not part of this browser view. No member list is invented here.</p>
+      </div>
+    </details>
+
+    <div class="card setcard">
+      <span class="kicker accent" data-i18n="setPrivacyGroup">Privacy</span>
+      <h2 class="settitle" data-i18n="privacyTitle">What this page sends, and when</h2>
+      <table class="data"><tbody>
+        <tr><td>speed.cloudflare.com</td><td data-i18n="privSpeed">Speed measurement — only while a test runs</td></tr>
+        <tr><td>dns.google · cloudflare-dns.com · dns.quad9.net · dns.adguard.com</td><td data-i18n="privDns">DNS lookups over HTTPS — on tap</td></tr>
+        <tr><td>crt.sh (Sectigo)</td><td data-i18n="privCrt">Subdomain data from public CT logs — sees the domain you look up</td></tr>
+        <tr><td>ipwho.is · rdap.org</td><td data-i18n="privIp">IP info &amp; WHOIS/RDAP — on tap</td></tr>
+        <tr><td>api.globalping.io</td><td data-i18n="privGlobal">Global Testing probes — only when you run a global test; the free tier is rate-limited</td></tr>
+        <tr><td>githubstatus.com · cloudflarestatus.com · status.openai.com · discordstatus.com</td><td data-i18n="privStatus">Official service status feeds — on tap</td></tr>
+        <tr><td>stun.l.google.com:19302</td><td data-i18n="privStun">WebRTC leak test — only after you click Run</td></tr>
+      </tbody></table>
+      <p class="small" data-i18n="privacyNote">Nothing is sent on page load. No probe runs without your click. Browser-tool results live in this tab's memory; account monitoring data is stored as the disclosure above states.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="mnav" aria-label="Main navigation" data-i18n-aria="ariaMainNav">
+  <div class="col mnavinner">
+    <a href="#dashboard" data-nav="dashboard"><span class="micon" aria-hidden="true">⌂</span><span data-i18n="mnavHome">Home</span></a>
+    <a href="#diagnostics" data-nav="diagnostics"><span class="micon" aria-hidden="true">✳</span><span data-i18n="mnavDiag">Diagnose</span></a>
+    <a href="#performance" data-nav="performance"><span class="micon" aria-hidden="true">◴</span><span data-i18n="mnavSpeed">Speed</span></a>
+    <a href="#global" data-nav="global"><span class="micon" aria-hidden="true">◎</span><span data-i18n="mnavGlobal">Global</span></a>
+    <a href="#ai" data-nav="ai"><span class="micon" aria-hidden="true">✦</span><span data-i18n="mnavAi">AI</span></a>
+    <a href="#settings" data-nav="settings"><span class="micon" aria-hidden="true">⚙</span><span data-i18n="navSettings">Settings</span></a>
+  </div>
+</nav>
+
+<footer class="site">
+  <div class="col">
+    <span style="font-size:.78rem">© 2026 <a href="https://fs-ai-bd.pages.dev" target="_blank" rel="noopener">FS AI</a></span>
+    <span class="small" style="display:block;margin-top:4px" data-i18n="footerNote">FS AI NetMonitor v1.0.0 — free network monitoring by FS AI.</span>
+  </div>
+</footer>
+
+<script src="assets/i18n.js"></script>
+<script src="assets/router-data.js"></script>
+<script src="assets/tools.js"></script>
+<script src="assets/motion-lib.js"></script>
+<script src="assets/motion.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
