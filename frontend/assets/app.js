@@ -2,7 +2,8 @@
    14 views (Modules 01–12 + All Tools + Settings), hash routing, Command Center
    aggregation (Module 01 aggregates Modules 02–11, no tools of its own), EN/BN
    toggle, Light/Dark/System theme, responsive layout, accessibility baseline.
-   No auto-probe on load. No D1 write. No account. Engine A only (0 Neurons). */
+   No auto-probe on load. Account + persistent history live in account.js
+   (real API only, tab-scoped token). Engine A only (0 Neurons). */
 (function(){
 "use strict";
 var NM = window.NM;
@@ -21,6 +22,7 @@ App.setLang = function(lang){
   if(bb){ bb.classList.toggle("on", App.lang==="bn"); bb.setAttribute("aria-pressed", App.lang==="bn"?"true":"false"); }
   if(be){ be.classList.toggle("on", App.lang==="en"); be.setAttribute("aria-pressed", App.lang==="en"?"true":"false"); }
   App.applyI18n();
+  if(App.onLangChange) App.onLangChange();
   App.renderAllTools(); /* tool titles/descriptions re-render in the new language */
   if(App.refreshCommandCenter) App.refreshCommandCenter();
 };
@@ -64,7 +66,7 @@ App.cycleTheme = function(){
 };
 
 /* ---------- routing: 14 views ---------- */
-App.VIEWS = ["dashboard","diagnostics","performance","ipdns","discovery","device","packet","webmon","security","global","analytics","ai","alltools","settings"];
+App.VIEWS = ["dashboard","diagnostics","performance","ipdns","discovery","device","packet","webmon","security","global","analytics","ai","alltools","settings","account"];
 App.go = function(view){
   if(App.VIEWS.indexOf(view)<0) view="dashboard";
   App.VIEWS.forEach(function(v){
@@ -80,6 +82,7 @@ App.go = function(view){
   if(view==="dashboard") App.refreshCommandCenter();
   if(window.NMMotion){ NMMotion.enterView(sec); NMMotion.moveNavIndicator(view); }
   if(view==="analytics") App.renderSessionReport();
+  if(view==="account" && App.onAccountView) App.onAccountView();
 };
 window.addEventListener("hashchange", function(){
   App.go((location.hash||"#dashboard").slice(1));
@@ -132,6 +135,7 @@ App.refreshCommandCenter = function(){
   rd("rdUp", lastSpd&&lastSpd.up!=null? lastSpd.up.toFixed(1)+" Mbps" : NM.t("kpiNone"));
   rd("rdRtt", lastLat? lastLat.avg.toFixed(1)+" ms" : NM.t("kpiNone"));
   rd("rdBytes", lastSpd&&lastSpd.bytes!=null? NM.fmtMB(lastSpd.bytes) : NM.t("bytesZero"));
+  if(App.decorateRecent) App.decorateRecent();
 };
 
 /* ---------- session report (Analytics view) ---------- */

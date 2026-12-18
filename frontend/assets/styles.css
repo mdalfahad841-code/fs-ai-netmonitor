@@ -223,7 +223,7 @@ footer.site a{color:var(--ink);display:inline-flex;align-items:center;min-height
 }
 @media (max-width:680px){
   .topband{background:linear-gradient(to bottom,var(--band) 0 72px,transparent 72px)}
-  .shellgrid{grid-template-areas:"brand lang" "search search";row-gap:14px;padding-top:12px}
+  .shellgrid{grid-template-areas:"brand pill" "search lang";row-gap:14px;padding-top:12px}
   .brand{min-height:48px}
   .brand .mark{width:42px;height:42px;border-radius:11px;font-size:1.15rem}
   .brandtext .brand-wide,.brandtext .brandsub-wide{display:none}
@@ -257,3 +257,33 @@ footer.site a{color:var(--ink);display:inline-flex;align-items:center;min-height
 .health .dot{display:inline-block}
 #gaugeArc{will-change:stroke-dashoffset}
 @media (prefers-reduced-motion:reduce){ *{transition:none!important;scroll-behavior:auto!important} }
+
+/* ---- account + persistent history (2026-12-18) ---- */
+.topactions{grid-area:pill;display:flex;align-items:center;gap:12px;justify-self:end;min-width:0}
+.accountbtn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;min-width:48px;max-width:220px;padding:0 22px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-weight:700;font-size:.92rem;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.accountbtn:hover{border-color:var(--accent)}
+.accountbtn span{overflow:hidden;text-overflow:ellipsis}
+.acct-card{margin-top:16px}
+.acct-card h2{margin-top:.45rem}
+.acct-field{margin:14px 0}
+.acct-field label{display:block;font-weight:700;color:var(--muted);margin-bottom:7px}
+.acct-field input{width:100%;min-height:52px}
+.acct-submit{margin-top:6px}
+.acct-warn{color:var(--warn)}
+.acct-codes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;list-style:none;padding:0;margin:16px 0}
+.acct-codes li{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:13px 14px;overflow-wrap:anywhere}
+.acct-orgrow{cursor:pointer}
+.acct-orgrow.on{border-top-color:var(--accent)}
+.acct-histrow{cursor:default}
+.acct-inline-link{display:inline-flex;align-items:center;min-height:48px;font-weight:700}
+#recentNote{margin:2px 0 4px}
+@media (max-width:680px){
+  .topactions{gap:8px}
+  .accountbtn{min-height:48px;max-width:150px;padding:0 16px;border-radius:12px}
+  .langwrap{align-self:stretch}
+  .langbtn{min-height:52px}
+  .acct-submit{width:100%}
+  .acct-codes{grid-template-columns:minmax(0,1fr)}
+  .acct-card .cardhead{flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){ .accountbtn{transition:none!important} }

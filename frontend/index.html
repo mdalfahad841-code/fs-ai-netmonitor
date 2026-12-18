@@ -25,7 +25,7 @@
         <span class="brandsub-wide">NETWORK INTELLIGENCE</span><span class="brandsub-narrow">FS AI NETWORK INTELLIGENCE</span>
       </span>
     </div>
-    <span class="syspill" id="systemPill"><span class="dot"></span><span data-i18n="systemPill">System</span></span>
+    <span class="topactions"><span class="syspill" id="systemPill"><span class="dot"></span><span data-i18n="systemPill">System</span></span><a class="accountbtn" id="accountBtn" href="#account"><span id="accountBtnText" data-i18n="acctLogin">Log in</span></a></span>
     <div class="searchbox">
       <span class="searchicon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span>
       <input id="toolSearch" type="search" autocomplete="off" data-i18n-ph="searchPh" placeholder="Search tools, targets, settings…" aria-label="Search tools" data-i18n-aria="ariaSearch">
@@ -66,6 +66,8 @@
         <h2 data-i18n="recentTitle">Recent activity</h2>
         <a class="viewall" href="#alltools" data-i18n="viewAll">View all →</a>
       </div>
+      <p class="small" id="recentNote"></p>
+      <div id="accountRecent"></div>
       <div id="sessionList"></div>
       <button class="recentrow" type="button" data-goto-tool="tool-diagfull">
         <span class="rr-main"><b data-i18n="recentTransparency">Measurement transparency</b><span data-i18n="recentTransparencySub">Every result includes source, method and timestamp</span></span>
@@ -198,6 +200,7 @@
     <p class="lede" data-i18n="mod11Lede">Session monitoring in this tab, plus scheduled cloud monitoring on the backend. Reports export as CSV/JSON.</p>
     <div id="tools-analytics"></div>
     <div class="card" id="sessionReport"><p class="small" data-i18n="sessionReportEmpty">Nothing measured yet this session.</p></div>
+    <div class="card" id="analyticsAccountNote"></div>
   </section>
 
   <!-- AI diagnostics -->
@@ -341,6 +344,12 @@
       <p class="small" data-i18n="privacyNote">Nothing is sent on page load. No probe runs without your click. Browser-tool results live in this tab's memory; account monitoring data is stored as the disclosure above states.</p>
     </div>
   </section>
+  <!-- Account + persistent history (account.js; real API only) -->
+  <section class="view" id="view-account" aria-label="Account" data-i18n-aria="acctTitle">
+    <h1 data-i18n="acctTitle">Account</h1>
+    <p class="lede" data-i18n="acctLede">Log in to keep your organizations, targets, checks and saved measurement history.</p>
+    <div id="accountRoot"></div>
+  </section>
 </main>
 
 <nav class="mnav" aria-label="Main navigation" data-i18n-aria="ariaMainNav">
@@ -367,5 +376,6 @@
 <script src="assets/motion-lib.js"></script>
 <script src="assets/motion.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/account.js"></script>
 </body>
 </html>

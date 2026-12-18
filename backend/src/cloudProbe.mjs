@@ -559,18 +559,29 @@ export async function executeProbeJob({ check, target, store, now = Date.now(), 
     return { ok: false, executed: false, checkId: check.id, targetId: target.id, reason: 'truth-contract-violation', errors: stored.errors };
   }
 
-  const incident = await evaluateResult({
+  // Deduplicated re-save (2026-12-18): the row already existed and was
+  // already correlated when first stored — do not evaluate twice.
+  const incident = stored.deduplicated ? null : await evaluateResult({
     store, orgId, checkId: check.id, targetId: target.id, result: stored.result, now, notify,
   });
 
   return {
     ok: true,
     executed: true,
+    deduplicated: stored.deduplicated === true,
     checkId: check.id,
     targetId: target.id,
     result: stored.result,
     incident,
-    writeAccounting: {
+    writeAccounting: stored.deduplicated ? {
+      // Audit 65 M-3: deduplicated re-save wrote no result row — charge
+      // only the schedule UPDATE (2), never the full 9.
+      writeUnits: writeUnitsForRows(SCHEDULE_UPDATE_WRITE_UNITS),
+      resultInsertWriteUnits: 0,
+      scheduleUpdateWriteUnits: writeUnitsForRows(SCHEDULE_UPDATE_WRITE_UNITS),
+      steadyStateWriteUnits: writeUnitsForRows(SCHEDULE_UPDATE_WRITE_UNITS),
+      accountingNote: 'Deduplicated re-save: no result INSERT; charged schedule UPDATE 2 only.',
+    } : {
       // Charged figure at execution: result INSERT 7 + schedule UPDATE 2
       // = 9 (file 08 §(h) recomputation; §(a) + §(d)).
       writeUnits: writeUnitsForRows(CLOUD_CHECK_WRITE_UNITS),
