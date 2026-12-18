@@ -772,6 +772,13 @@ export const checksCrud = makeCrud({
       created_at: ctx.now, updated_at: ctx.now,
     });
   },
+  // Schedule sync on every patch (not only enabled changes): this is
+  // also the re-enable path for a schedule disabled by the ticks'
+  // scheduler-lag self-heal (2026-12-18, scheduler.mjs header) — when
+  // the check is re-enabled here, schedule.enabled follows. next_run_at
+  // is deliberately left untouched: a stale-past value makes the
+  // schedule due on the next tick (monitoring resumes immediately and
+  // advances from that tick's now; no catch-up burst).
   afterUpdate: async (ctx, row) => {
     const schedule = await ctx.store.getScheduleByCheckId(row.id, ctx.org.id);
     if (schedule) {

@@ -56,7 +56,7 @@ export const AUDIT_ACTIONS = Object.freeze([
   'agent.create', 'agent.enroll', 'agent.enroll_failed', 'agent.heartbeat_rejected', 'agent.scope_change', 'agent.session_exchange', 'agent.session_exchange_failed', 'agent.credential_rotate', 'agent.credential_rotate_failed',
   'agent.job_claim', 'agent.job_failed', 'agent.result_accepted', 'agent.result_rejected', 'agent.revoke',
   'scan.authorized', 'scan.rejected', 'security.ssrf_blocked',
-  'quota.throttled', 'quota.paused', 'quota.resumed', 'quota.warned', 'scheduler.lease_reaped',
+  'quota.throttled', 'quota.paused', 'quota.resumed', 'quota.warned', 'scheduler.lease_reaped', 'scheduler.schedule_disabled', // 2026-12-18 lag self-heal: stuck schedule disabled by a tick
   'ai.explanation_created', 'ai.engine_b_invocation', 'ai.validator_rejected', 'ai.quota_exhausted', 'ai.explanation_deleted',
   'retention.audit_swept', // P-11 sweeper notice (counts only, never silent)
   'retention.aggregate_early', // Phase 8 Round 3 ladder step 3 notice (counts only)

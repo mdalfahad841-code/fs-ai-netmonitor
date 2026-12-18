@@ -62,6 +62,41 @@
  * edited (a filed record) — the correction is recorded in the Round 2
  * report.
  *
+ * SCHEDULER-LAG SELF-HEAL (2026-12-18, owner-approved investigate+fix):
+ * production schedule sch_fe5960b7ddde8d9529632523 stayed enabled=1
+ * while its check chk_16f7c32cfea2a1507f3e1c47 was enabled=0 (a
+ * throwaway cleanup SQL disabled the check only; the API path syncs
+ * schedule.enabled in handlers.mjs checksCrud afterUpdate, so the
+ * inconsistency came from a direct/legacy write). Both ticks skipped
+ * such schedules WITHOUT advancing or disabling them, so next_run_at
+ * froze forever (watch lag breach) and stuck rows at the head of the
+ * oldest-first budget window could starve real schedules. Fix: a due
+ * schedule whose check is missing, disabled, or soft-deleted
+ * (deleted_at set — store.get does NOT filter soft deletes, in either
+ * D1Store or MemoryStore) has its schedule row disabled
+ * (enabled=0, updated_at=now; next_run_at/last_run_at untouched — the
+ * run did not happen) and is counted in `disabledSchedules`, audited
+ * as 'scheduler.schedule_disabled'. This is the Engine §4.2 step 5
+ * exception: step 5 (do not advance a run that did not happen) still
+ * holds, but skip-forever is replaced by disable-the-schedule, so the
+ * row leaves the due set instead of freezing in it. Repairs do not
+ * consume the execution budget: after a window containing repairs,
+ * the tick refetches (seen ids excluded) until the budget fills, no
+ * new due rows appear, or MAX_SCHEDULE_REPAIRS_PER_TICK is reached —
+ * so stuck rows cannot starve a real schedule behind them in the
+ * same tick (up to the repair cap; any remainder is repaired on
+ * later ticks). Skip-without-advance is PRESERVED for H-03 pause,
+ * scan rejection, SSRF rejection, missing target, and wrong
+ * probe_source (the other tick owns that schedule; listDueSchedules
+ * filters it out of this tick's window before the limit, except
+ * missing-check schedules, which both ticks now see — see
+ * d1Store.mjs listDueSchedules LEFT JOIN — and whichever tick runs
+ * first disables them). Re-enabling the check through the API
+ * (checksCrud afterUpdate) re-enables the schedule; next_run_at is
+ * left as-is, so a stale-past value makes it due on the next tick
+ * (resume immediately, advance from that tick's now — no catch-up
+ * burst). That stale-past choice is deliberate and tested.
+ *
  * FOLLOW-UP (documented, NOT implemented here): quota-aware budget
  * computation — reading usage_metrics and shrinking the run budget when
  * the org is near its free-tier ceiling (Engine §7). The dispatcher
@@ -73,6 +108,7 @@ import { randomToken } from './auth.mjs';
 import { checkScanAuthorization } from './ssrf.mjs';
 import { h03AdmissionForChecks, orgIntervalMultiplier } from './quota.mjs';
 import { evaluateAgentLiveness } from './alertEngine.mjs';
+import { buildAuditRow } from './audit.mjs';
 
 // Engine §5.3 backoff schedule (fixed, not exponential): 30 s, 2 min, 5 min.
 // P5-T104 Option A: claimable only after updated_at + backoff[retry_count - 1].
@@ -130,6 +166,53 @@ export function retryTransition(job, now) {
   };
 }
 
+
+// --- Scheduler-lag self-heal (2026-12-18; see header) ----------------------
+// Max schedule repairs (disable writes + audit rows) per tick invocation.
+// Bounds the write burst if a mass direct-write inconsistency ever leaves
+// thousands of stuck schedules; the remainder is repaired on later ticks
+// (cron runs both ticks every minute in production).
+export const MAX_SCHEDULE_REPAIRS_PER_TICK = 50;
+
+// Why a due schedule's check makes the schedule unusable, or null when the
+// check is usable. Order: missing > soft-deleted > disabled (a deleted
+// check is retired regardless of its enabled flag). store.get returns
+// soft-deleted rows (no deleted_at filter in D1Store/MemoryStore), so the
+// deleted_at check here is load-bearing — without it a soft-deleted but
+// enabled=1 check would still execute.
+export function scheduleCheckRepairReason(check) {
+  if (!check) return 'check_missing';
+  if (check.deleted_at) return 'check_deleted';
+  if (!check.enabled) return 'check_disabled';
+  return null;
+}
+
+// Disable one stuck schedule row and audit it. next_run_at / last_run_at
+// are NOT touched: the run did not happen (Engine §4.2 step 5); disabling
+// is what removes the row from the due set. Audit follows the cloud tick's
+// auditSystem pattern: injected audit fn when provided, otherwise a system
+// audit_logs row; an audit failure never undoes the repair or breaks the
+// tick. Returns the repair reason.
+export async function disableScheduleForUnusableCheck({ store, schedule, check, now, audit = null, tick }) {
+  const reason = scheduleCheckRepairReason(check);
+  await store.update('monitoring_schedules', schedule.id,
+    { enabled: 0, updated_at: now }, schedule.organization_id);
+  try {
+    const details = { check_id: schedule.check_id, reason, tick };
+    if (typeof audit === 'function') {
+      await audit('scheduler.schedule_disabled', 'monitoring_schedules', schedule.id, details);
+    } else {
+      await store.insertAudit(buildAuditRow({
+        organizationId: schedule.organization_id, actorType: 'system',
+        action: 'scheduler.schedule_disabled',
+        resourceType: 'monitoring_schedules', resourceId: schedule.id,
+        details, createdAt: now,
+      }));
+    }
+  } catch { /* audit failure must not resurrect a stuck schedule */ }
+  return reason;
+}
+
 // One global-dispatcher tick (Engine §4.1/§4.2).
 // - `store`: a Store (D1Store in production, MemoryStore in tests).
 // - `now`: epoch ms for this tick (the dispatcher passes its own clock).
@@ -140,7 +223,12 @@ export function retryTransition(job, now) {
 // - `audit`: optional fn(action, resourceType, resourceId, details) —
 //   called for each reaped lease as
 //   audit('scheduler.lease_reaped', 'agent_jobs', job.id, { retry_count, terminal }).
-// Returns { created, reaped, skipped, dueRemaining }.
+// Returns { created, reaped, skipped, dueRemaining, paused, scanRejected,
+// disabledSchedules }. `skipped` counts only skip-without-advance rows
+// (wrong probe_source, H-03 pause, scan rejection, repair-cap overflow);
+// repaired rows are counted in `disabledSchedules`, not `skipped`.
+// `dueRemaining` is the number of due rows seen beyond the processed
+// window in the final fetch (fetch-size capped, as before).
 export async function runDispatcherTick(store, { now, budget = 10, orgId = null, audit = null, notify = null } = {}) {
   let created = 0;
   let reaped = 0;
@@ -182,93 +270,123 @@ export async function runDispatcherTick(store, { now, budget = 10, orgId = null,
   }
 
   // (b) Select due schedules, oldest first (Engine §4.2: due-order, no
-  // starvation). Fetch budget + 1 rows so dueRemaining is exact.
-  const dueRows = await store.listDueSchedules(orgId, now, budget + 1, 'local_agent');
-  const dueRemaining = Math.max(0, dueRows.length - budget);
-  const due = dueRows.slice(0, budget);
-  for (const schedule of due) {
-    const check = await store.get('monitoring_checks', schedule.check_id, orgId);
-    // Skip (counted, NOT advanced): a missing or disabled check never
-    // advances next_run_at — the run did not happen (Engine §4.2 step 5).
-    if (!check || !check.enabled) {
-      skipped += 1;
-      continue;
-    }
-    // Round 2 correction: jobs are created ONLY for local_agent checks
-    // (P4-T07 line 214; handlers.mjs runCheck precedent; file 08 §(h)).
-    // A cloud_probe schedule is skipped WITHOUT advancing next_run_at —
-    // the cloud tick (cloudProbe.mjs executeDueCloudJobs) executes it
-    // directly, with no job row. Any other probe_source is likewise
-    // skipped: this dispatcher only ever creates agent jobs.
-    if (check.probe_source !== 'local_agent') {
-      skipped += 1;
-      continue;
-    }
-    // H-03 (Phase 6 Round 1): agent check-equivalents are capped at 13
-    // per org; checks beyond the admitted set pause — skipped WITHOUT
-    // advancing next_run_at, never silently dropped. Alert generation
-    // is not gated by this.
-    if (!orgChecksCache.has(schedule.organization_id)) {
-      orgChecksCache.set(schedule.organization_id,
-        await store.list('monitoring_checks', { organization_id: schedule.organization_id }, { limit: 500 }));
-    }
-    const admission = h03AdmissionForChecks(orgChecksCache.get(schedule.organization_id), check);
-    if (!admission.admitted) {
-      paused += 1;
-      skipped += 1;
-      if (typeof audit === 'function' && !pausedAudited.has(schedule.organization_id)) {
-        pausedAudited.add(schedule.organization_id);
-        await audit('quota.paused', 'monitoring_checks', check.id, { reason: 'H03 agent check-equivalent budget reached', equivalents: admission.equivalents, limit: admission.limit });
+  // starvation). Each window fetches (remaining budget + already-seen + 1)
+  // rows: the +1 makes dueRemaining visible beyond the window, and the
+  // seen count keeps refetches (after repairs free window slots) from
+  // re-processing skip-without-advance rows that are still due.
+  let disabledSchedules = 0;
+  let dueRemaining = 0;
+  const seenScheduleIds = new Set();
+  for (;;) {
+    const dueRows = await store.listDueSchedules(
+      orgId, now, (budget - created) + seenScheduleIds.size + 1, 'local_agent');
+    const unseen = dueRows.filter((row) => !seenScheduleIds.has(row.id));
+    const due = unseen.slice(0, Math.max(0, budget - created));
+    dueRemaining = Math.max(0, unseen.length - due.length);
+    let repairedThisWindow = 0;
+    for (const schedule of due) {
+      seenScheduleIds.add(schedule.id);
+      // Tenant-scoped by the SCHEDULE's org (not the tick's optional
+      // orgId): a check row in another org reads as missing here and
+      // the schedule is repaired, never executed cross-tenant.
+      const check = await store.get('monitoring_checks', schedule.check_id, schedule.organization_id);
+      // Scheduler-lag self-heal (2026-12-18): missing / disabled /
+      // soft-deleted check -> disable the schedule row instead of
+      // skip-forever. next_run_at is NOT advanced (the run did not
+      // happen, Engine §4.2 step 5); enabled=0 removes it from the
+      // due set. Repairs do not consume the creation budget.
+      if (scheduleCheckRepairReason(check)) {
+        if (disabledSchedules >= MAX_SCHEDULE_REPAIRS_PER_TICK) {
+          skipped += 1; // repair cap reached: stays due, next tick repairs
+          continue;
+        }
+        await disableScheduleForUnusableCheck({ store, schedule, check, now, audit, tick: 'dispatcher' });
+        disabledSchedules += 1;
+        repairedThisWindow += 1;
+        continue;
       }
-      continue;
-    }
-    // Ownership confirmation gates scheduled scans too: a scheduled scan
-    // needs standing scan_allowed + ownership_confirmed on the target.
-    if (['port_scan', 'lan_discovery', 'snmp_poll'].includes(check.check_type)) {
-      const target = check.target_id ? await store.get('monitoring_targets', check.target_id, schedule.organization_id) : null;
-      let scope = {};
-      try { scope = JSON.parse(target?.scope_json || '{}'); } catch { scope = {}; }
-      const scan = checkScanAuthorization({ jobType: check.check_type, target: { scope_json: scope }, confirmed: false });
-      if (!scan.ok) {
-        scanRejected += 1;
+      // Round 2 correction: jobs are created ONLY for local_agent checks
+      // (P4-T07 line 214; handlers.mjs runCheck precedent; file 08 §(h)).
+      // A cloud_probe schedule is skipped WITHOUT advancing next_run_at —
+      // the cloud tick (cloudProbe.mjs executeDueCloudJobs) executes it
+      // directly, with no job row. Any other probe_source is likewise
+      // skipped: this dispatcher only ever creates agent jobs.
+      if (check.probe_source !== 'local_agent') {
         skipped += 1;
-        if (typeof audit === 'function') {
-          await audit('scan.rejected', 'monitoring_checks', check.id, { check_type: check.check_type, reason: scan.reason });
+        continue;
+      }
+      // H-03 (Phase 6 Round 1): agent check-equivalents are capped at 13
+      // per org; checks beyond the admitted set pause — skipped WITHOUT
+      // advancing next_run_at, never silently dropped. Alert generation
+      // is not gated by this.
+      if (!orgChecksCache.has(schedule.organization_id)) {
+        orgChecksCache.set(schedule.organization_id,
+          await store.list('monitoring_checks', { organization_id: schedule.organization_id }, { limit: 500 }));
+      }
+      const admission = h03AdmissionForChecks(orgChecksCache.get(schedule.organization_id), check);
+      if (!admission.admitted) {
+        paused += 1;
+        skipped += 1;
+        if (typeof audit === 'function' && !pausedAudited.has(schedule.organization_id)) {
+          pausedAudited.add(schedule.organization_id);
+          await audit('quota.paused', 'monitoring_checks', check.id, { reason: 'H03 agent check-equivalent budget reached', equivalents: admission.equivalents, limit: admission.limit });
         }
         continue;
       }
+      // Ownership confirmation gates scheduled scans too: a scheduled scan
+      // needs standing scan_allowed + ownership_confirmed on the target.
+      if (['port_scan', 'lan_discovery', 'snmp_poll'].includes(check.check_type)) {
+        const target = check.target_id ? await store.get('monitoring_targets', check.target_id, schedule.organization_id) : null;
+        let scope = {};
+        try { scope = JSON.parse(target?.scope_json || '{}'); } catch { scope = {}; }
+        const scan = checkScanAuthorization({ jobType: check.check_type, target: { scope_json: scope }, confirmed: false });
+        if (!scan.ok) {
+          scanRejected += 1;
+          skipped += 1;
+          if (typeof audit === 'function') {
+            await audit('scan.rejected', 'monitoring_checks', check.id, { check_type: check.check_type, reason: scan.reason });
+          }
+          continue;
+        }
+      }
+      // One agent_jobs row per due agent check (same shape as handlers.runCheck).
+      const job = {
+        id: newId('job'),
+        organization_id: schedule.organization_id,
+        agent_id: null,
+        check_id: check.id,
+        target_id: check.target_id,
+        job_type: check.check_type,
+        payload_json: '{}',
+        status: 'scheduled',
+        lease_expires_at: null,
+        retry_count: 0,
+        max_retries: 3,
+        // DB §6.11: agent_jobs.idempotency_key is NOT NULL — generated per
+        // scheduled run (same pattern as handlers.runCheck).
+        idempotency_key: `job_${randomToken(12)}`,
+        result_summary_json: null,
+        created_at: now,
+        updated_at: now,
+        claimed_at: null,
+        completed_at: null,
+      };
+      await store.insert('agent_jobs', job);
+      await store.update('monitoring_schedules', schedule.id, {
+        next_run_at: now + schedule.interval_seconds * 1000 * (await orgIntervalMultiplier(store, schedule.organization_id, now)), // ladder step 2 stretch
+        last_run_at: now,
+        last_job_id: job.id,
+        updated_at: now,
+      }, orgId);
+      created += 1;
     }
-    // One agent_jobs row per due agent check (same shape as handlers.runCheck).
-    const job = {
-      id: newId('job'),
-      organization_id: schedule.organization_id,
-      agent_id: null,
-      check_id: check.id,
-      target_id: check.target_id,
-      job_type: check.check_type,
-      payload_json: '{}',
-      status: 'scheduled',
-      lease_expires_at: null,
-      retry_count: 0,
-      max_retries: 3,
-      // DB §6.11: agent_jobs.idempotency_key is NOT NULL — generated per
-      // scheduled run (same pattern as handlers.runCheck).
-      idempotency_key: `job_${randomToken(12)}`,
-      result_summary_json: null,
-      created_at: now,
-      updated_at: now,
-      claimed_at: null,
-      completed_at: null,
-    };
-    await store.insert('agent_jobs', job);
-    await store.update('monitoring_schedules', schedule.id, {
-      next_run_at: now + schedule.interval_seconds * 1000 * (await orgIntervalMultiplier(store, schedule.organization_id, now)), // ladder step 2 stretch
-      last_run_at: now,
-      last_job_id: job.id,
-      updated_at: now,
-    }, orgId);
-    created += 1;
+    // Refetch only when repairs freed window slots and budget remains:
+    // stuck rows must not starve a real schedule behind them. A window
+    // with no repairs keeps the old single-window semantics exactly
+    // (H-03 / scan skips stay due and are not re-scanned this tick).
+    if (repairedThisWindow === 0 || created >= budget
+        || disabledSchedules >= MAX_SCHEDULE_REPAIRS_PER_TICK) break;
   }
 
-  return { created, reaped, skipped, dueRemaining, paused, scanRejected };
+  return { created, reaped, skipped, dueRemaining, paused, scanRejected, disabledSchedules };
 }

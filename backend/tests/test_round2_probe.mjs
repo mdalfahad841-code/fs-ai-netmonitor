@@ -243,7 +243,8 @@ const httpPort = httpServer.address().port;
   await store.insert('monitoring_targets', { id: 'tgt_2', organization_id: ORG, name: 'local http', target_kind: 'website', address: 'http://127.0.0.1', port: httpPort });
   await store.insert('monitoring_checks', { id: 'chk_2', organization_id: ORG, project_id: null, target_id: 'tgt_2', name: 'local status', check_type: 'http_status', probe_source: 'cloud_probe', enabled: 1 });
   await store.insert('monitoring_schedules', { id: 'sch_2', organization_id: ORG, check_id: 'chk_2', interval_seconds: 300, enabled: 1, next_run_at: NOW - 1000, last_run_at: null, last_job_id: null, created_at: NOW, updated_at: NOW });
-  // A disabled check's schedule must be skipped, not advanced.
+  // A disabled check's schedule must be disabled by the tick, not
+  // advanced and not skipped forever (2026-12-18 lag self-heal).
   await store.insert('monitoring_checks', { id: 'chk_off', organization_id: ORG, project_id: null, target_id: 'tgt_2', name: 'off', check_type: 'http_status', probe_source: 'cloud_probe', enabled: 0 });
   await store.insert('monitoring_schedules', { id: 'sch_off', organization_id: ORG, check_id: 'chk_off', interval_seconds: 300, enabled: 1, next_run_at: NOW - 2000, last_run_at: null, last_job_id: null, created_at: NOW, updated_at: NOW });
   // An agent check's schedule belongs to the dispatcher tick — skipped
@@ -267,7 +268,8 @@ const httpPort = httpServer.address().port;
   };
   const tick = await executeDueCloudJobs({ store, now: NOW, budget: 10, orgId: ORG, validateTarget: tickValidate });
   eq(tick.executed, 1, 'due jobs: 1 cloud check executed directly');
-  eq(tick.skipped, 2, 'due jobs: disabled + SSRF-rejected skipped (counted, not advanced); agent schedule outside window (2026-12-14 filter)');
+  eq(tick.skipped, 1, 'due jobs: SSRF-rejected skipped (counted, not advanced); agent schedule outside window (2026-12-14 filter)');
+  eq(tick.disabledSchedules, 1, 'due jobs: disabled-check schedule disabled by tick (2026-12-18 lag self-heal, was skip-forever)');
   eq(tick.dueRemaining, 0, 'due jobs: dueRemaining 0');
   eq(tick.totalWriteUnits, 9, 'due jobs: totalWriteUnits = 9 (1 executed check x cloud 9)');
   eq(tick.outcomes.length, 2, 'due jobs: 2 outcomes (executed + SSRF-rejected; skipped schedules carry no outcome)');
@@ -280,13 +282,16 @@ const httpPort = httpServer.address().port;
   eq(sched.last_run_at, NOW, 'due jobs: executed schedule last_run_at is the tick time');
   eq(sched.last_job_id, null, 'due jobs: executed schedule last_job_id untouched (no job row exists to link)');
   const schedOff = await store.get('monitoring_schedules', 'sch_off', ORG);
-  eq(schedOff.next_run_at, NOW - 2000, 'due jobs: skipped (disabled) schedule next_run_at NOT advanced');
+  eq(schedOff.next_run_at, NOW - 2000, 'due jobs: repaired (disabled) schedule next_run_at NOT advanced');
+  eq(schedOff.enabled, 0, 'due jobs: disabled-check schedule enabled=0 after tick (2026-12-18)');
   const schedAgent = await store.get('monitoring_schedules', 'sch_agent', ORG);
   eq(schedAgent.next_run_at, NOW - 3000, 'due jobs: agent schedule next_run_at NOT advanced (dispatcher owns it)');
   const schedBad = await store.get('monitoring_schedules', 'sch_bad', ORG);
   eq(schedBad.next_run_at, NOW - 4000, 'due jobs: SSRF-rejected schedule next_run_at NOT advanced (run did not happen)');
   eq(await store.count('monitoring_results', { organization_id: ORG }), 1, 'due jobs: result stored');
-  eq(await store.count('usage_metrics', { organization_id: ORG }), 0, 'due jobs: no per-result usage rows (ledger is hourly aggregation)');
+  // Audit H-2 producer (pre-existing, not the 2026-12-18 lag fix): an
+  // executed cloud check charges one daily rows_written usage row.
+  eq(await store.count('usage_metrics', { organization_id: ORG }), 1, 'due jobs: 1 daily rows_written usage row charged for the executed check (audit H-2)');
 }
 
 // ---------------------------------------------------------------------------

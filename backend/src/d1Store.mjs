@@ -225,14 +225,25 @@ export class D1Store extends Store {
     // probeSource filter joins monitoring_checks BEFORE the LIMIT so
     // the other tick's schedules cannot consume this tick's window
     // (Phase 7 final-fix 2026-12-14; see store.mjs). Parameterized.
+    // LEFT JOIN (scheduler-lag self-heal, 2026-12-18): a schedule whose
+    // check row is MISSING must still surface — with the old inner JOIN
+    // it was invisible to both ticks and froze due forever. Missing-check
+    // schedules are returned to BOTH ticks; whichever runs first
+    // disables the schedule (scheduler.mjs disableScheduleForUnusableCheck).
+    // Disabled / soft-deleted checks keep their probe_source, so they
+    // surface only in their owning tick, as before.
     const join = probeSource
-      ? 'JOIN monitoring_checks c ON c.id = s.check_id AND c.probe_source = ?'
+      ? 'LEFT JOIN monitoring_checks c ON c.id = s.check_id AND c.organization_id = s.organization_id'
+      : '';
+    const sourceClause = probeSource
+      ? 'AND (c.id IS NULL OR c.probe_source = ?)'
       : '';
     const orgClause = orgId ? 'AND s.organization_id = ?' : '';
     const sql = `SELECT s.* FROM monitoring_schedules s ${join}
-          WHERE s.enabled = 1 AND s.next_run_at <= ? ${orgClause}
+          WHERE s.enabled = 1 AND s.next_run_at <= ? ${sourceClause} ${orgClause}
           ORDER BY s.next_run_at ASC, s.id ASC LIMIT ?`;
-    const binds = probeSource ? [probeSource, now] : [now];
+    const binds = [now];
+    if (probeSource) binds.push(probeSource);
     if (orgId) binds.push(orgId);
     binds.push(limit);
     return this.db.prepare(sql).bind(...binds).all().then((r) => r.results);

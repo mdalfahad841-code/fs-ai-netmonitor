@@ -157,7 +157,7 @@ async function seedSchedule(store, { schedId, checkId, orgId = ORG, enabled = 1,
   await seedCheck(store, { checkId: 'chk_future' });
   await seedSchedule(store, { schedId: 'sch_future', checkId: 'chk_future', nextRunAt: NOW + 60000 });
   const res = await runDispatcherTick(store, { now: NOW, orgId: ORG });
-  deepEq(res, { created: 1, reaped: 0, skipped: 0, dueRemaining: 0, paused: 0, scanRejected: 0 }, 'tick creates exactly 1 job for the 1 due schedule');
+  deepEq(res, { created: 1, reaped: 0, skipped: 0, dueRemaining: 0, paused: 0, scanRejected: 0, disabledSchedules: 0 }, 'tick creates exactly 1 job for the 1 due schedule');
   const jobs = await store.list('agent_jobs', { organization_id: ORG });
   eq(jobs.length, 1, 'exactly 1 job row exists after the tick');
   const job = jobs[0];
@@ -179,8 +179,9 @@ async function seedSchedule(store, { schedId, checkId, orgId = ORG, enabled = 1,
 }
 
 // ---------------------------------------------------------------------------
-// 6. Dispatcher tick: budget respected, dueRemaining reported; skipped
-//    schedules (disabled / missing check) do not advance
+// 6. Dispatcher tick: budget respected, dueRemaining reported; schedules
+//    with disabled / missing checks are disabled, not advanced
+//    (2026-12-18 lag self-heal; was skip-forever before)
 // ---------------------------------------------------------------------------
 {
   const store = new MemoryStore();
@@ -204,7 +205,13 @@ async function seedSchedule(store, { schedId, checkId, orgId = ORG, enabled = 1,
   await seedSchedule(store, { schedId: 'sch_gone', checkId: 'chk_missing', nextRunAt: NOW - 1000 });
   const res = await runDispatcherTick(store, { now: NOW, orgId: ORG });
   eq(res.created, 0, 'disabled/missing checks create no jobs');
-  eq(res.skipped, 1, 'disabled counts as skipped; missing-check schedule filtered out of window (2026-12-14 probeSource join), not counted, not advanced');
+  // 2026-12-18 lag self-heal: disabled AND missing checks now disable
+  // their schedule (counted in disabledSchedules, not skipped) instead
+  // of freezing due forever; next_run_at still NOT advanced.
+  eq(res.skipped, 0, 'disabled/missing repairs are not counted as skipped (2026-12-18)');
+  eq(res.disabledSchedules, 2, 'disabled + missing schedules both disabled by the tick (2026-12-18)');
+  eq((await store.get('monitoring_schedules', 'sch_off', ORG)).enabled, 0, 'disabled check schedule is disabled');
+  eq((await store.get('monitoring_schedules', 'sch_gone', ORG)).enabled, 0, 'missing check schedule is disabled');
   eq((await store.get('monitoring_schedules', 'sch_off', ORG)).next_run_at, NOW - 1000, 'disabled check schedule next_run_at is NOT advanced');
   eq((await store.get('monitoring_schedules', 'sch_gone', ORG)).next_run_at, NOW - 1000, 'missing check schedule next_run_at is NOT advanced');
 }
@@ -221,7 +228,7 @@ async function seedSchedule(store, { schedId, checkId, orgId = ORG, enabled = 1,
   await seedCheck(store, { checkId: 'chk_cloud', probeSource: 'cloud_probe' });
   await seedSchedule(store, { schedId: 'sch_cloud', checkId: 'chk_cloud', nextRunAt: NOW - 1000 });
   const res = await runDispatcherTick(store, { now: NOW, orgId: ORG });
-  deepEq(res, { created: 0, reaped: 0, skipped: 0, dueRemaining: 0, paused: 0, scanRejected: 0 }, 'tick window excludes cloud_probe check (2026-12-14 filter; no job, not counted skipped)');
+  deepEq(res, { created: 0, reaped: 0, skipped: 0, dueRemaining: 0, paused: 0, scanRejected: 0, disabledSchedules: 0 }, 'tick window excludes cloud_probe check (2026-12-14 filter; no job, not counted skipped)');
   eq(await store.count('agent_jobs', { organization_id: ORG }), 0, 'cloud check creates NO job row');
   eq((await store.get('monitoring_schedules', 'sch_cloud', ORG)).next_run_at, NOW - 1000, 'cloud check schedule next_run_at is NOT advanced');
 }
@@ -233,7 +240,7 @@ async function seedSchedule(store, { schedId, checkId, orgId = ORG, enabled = 1,
   await seedCheck(store, { checkId: 'chk_cloud2', probeSource: 'cloud_probe' });
   await seedSchedule(store, { schedId: 'sch_cloud2', checkId: 'chk_cloud2', nextRunAt: NOW - 1000 });
   const res = await runDispatcherTick(store, { now: NOW, orgId: ORG });
-  deepEq(res, { created: 1, reaped: 0, skipped: 0, dueRemaining: 0, paused: 0, scanRejected: 0 }, 'mixed tick: 1 agent job created, cloud check outside window (2026-12-14 filter)');
+  deepEq(res, { created: 1, reaped: 0, skipped: 0, dueRemaining: 0, paused: 0, scanRejected: 0, disabledSchedules: 0 }, 'mixed tick: 1 agent job created, cloud check outside window (2026-12-14 filter)');
   const jobs = await store.list('agent_jobs', { organization_id: ORG });
   eq(jobs.length, 1, 'mixed tick: exactly 1 job row exists');
   eq(jobs[0].check_id, 'chk_agent', 'mixed tick: the job belongs to the agent check');
@@ -265,7 +272,7 @@ async function seedSchedule(store, { schedId, checkId, orgId = ORG, enabled = 1,
     created_at: NOW - 1000, updated_at: NOW - 1000, claimed_at: NOW - 1000, completed_at: null,
   });
   const res = await runDispatcherTick(store, { now: NOW, orgId: ORG, audit });
-  deepEq(res, { created: 0, reaped: 1, skipped: 0, dueRemaining: 0, paused: 0, scanRejected: 0 }, 'tick reaps exactly 1 expired lease, creates nothing');
+  deepEq(res, { created: 0, reaped: 1, skipped: 0, dueRemaining: 0, paused: 0, scanRejected: 0, disabledSchedules: 0 }, 'tick reaps exactly 1 expired lease, creates nothing');
   const stale = await store.get('agent_jobs', 'job_stale', ORG);
   eq(stale.status, 'scheduled', 'reaped job returns to scheduled (retry in place)');
   eq(stale.retry_count, 1, 'reaped job retry_count increments to 1');
@@ -302,7 +309,7 @@ async function seedSchedule(store, { schedId, checkId, orgId = ORG, enabled = 1,
 {
   const store = new MemoryStore();
   const res = await runDispatcherTick(store, { now: NOW, orgId: ORG });
-  deepEq(res, { created: 0, reaped: 0, skipped: 0, dueRemaining: 0, paused: 0, scanRejected: 0 }, 'fresh tick with nothing due creates nothing');
+  deepEq(res, { created: 0, reaped: 0, skipped: 0, dueRemaining: 0, paused: 0, scanRejected: 0, disabledSchedules: 0 }, 'fresh tick with nothing due creates nothing');
 }
 
 // ---------------------------------------------------------------------------

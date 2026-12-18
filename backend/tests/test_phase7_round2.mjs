@@ -318,7 +318,10 @@ async function seedPurgeOrg(store, { retained = false } = {}) {
   await d1.listDueSchedules(ORG, NOW, 10);
   assert(last().sql.includes('s.enabled = 1 AND s.next_run_at <= ?'), 'D1Store listDueSchedules shape (aliased 2026-12-14 probeSource join)');
   await d1.listDueSchedules(ORG, NOW, 11, 'local_agent');
-  assert(last().sql.includes('JOIN monitoring_checks c ON c.id = s.check_id AND c.probe_source = ?'), 'D1Store listDueSchedules probeSource filter joins before LIMIT');
+  // 2026-12-18 lag self-heal: LEFT JOIN so missing-check schedules
+  // surface for repair instead of freezing invisible; probe_source
+  // filter still applies before LIMIT for existing checks.
+  assert(last().sql.includes('LEFT JOIN monitoring_checks c ON c.id = s.check_id') && last().sql.includes('c.id IS NULL OR c.probe_source = ?'), 'D1Store listDueSchedules probeSource filter joins before LIMIT (LEFT JOIN, missing check surfaces)');
   await d1.countPendingEnrollmentTokens(ORG, 'usr_1');
   assert(last().sql.includes("token_type = 'enrollment'"), 'D1Store countPendingEnrollmentTokens shape (userId unused — carried Low)');
   await d1.storeAgentCredential({ agentId: 'agt_1', secretHash: 'abcdef0123456789abcdef0123456789', fingerprintHash: 'fp', supersedesHash: null, overlapUntilMs: null });

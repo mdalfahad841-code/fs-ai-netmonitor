@@ -135,10 +135,13 @@ export class MemoryStore extends Store {
       .filter((s) => s.enabled === 1 && s.next_run_at <= now && (orgId ? s.organization_id === orgId : true))
       .filter((s) => {
         if (!probeSource) return true;
-        const check = this.rows('monitoring_checks').find((c) => c.id === s.check_id);
-        return check && check.probe_source === probeSource;
+        const check = this.rows('monitoring_checks').find((c) => c.id === s.check_id && c.organization_id === s.organization_id);
+        // LEFT JOIN semantics (2026-12-18 lag self-heal, mirrors
+        // d1Store.mjs): missing-check schedules surface in both ticks
+        // so the first tick to run disables them.
+        return !check || check.probe_source === probeSource;
       })
-      .sort((a, b) => a.next_run_at - b.next_run_at)
+      .sort((a, b) => a.next_run_at - b.next_run_at || String(a.id).localeCompare(String(b.id)))
       .slice(0, limit)
       .map((r) => ({ ...r }));
   }

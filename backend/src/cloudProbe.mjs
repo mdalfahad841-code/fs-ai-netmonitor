@@ -83,6 +83,7 @@ import { buildTruthFields } from './truth.mjs';
 import { storeResult, RESULT_INSERT_ROWS_WRITTEN } from './history.mjs';
 import { evaluateResult } from './incidents.mjs';
 import { buildAuditRow } from './audit.mjs';
+import { scheduleCheckRepairReason, disableScheduleForUnusableCheck, MAX_SCHEDULE_REPAIRS_PER_TICK } from './scheduler.mjs';
 
 // File 08 §(h): per-check insertion cost, cloud probe path — result
 // INSERT 7 (file 08 §(a)) + schedule UPDATE 2 (file 08 §(d)) = 9.
@@ -600,99 +601,131 @@ export async function executeProbeJob({ check, target, store, now = Date.now(), 
 // job row is created for any check. Agent checks (probe_source
 // 'local_agent') are skipped WITHOUT creating jobs or advancing
 // next_run_at: the dispatcher tick (scheduler.mjs runDispatcherTick)
-// handles them. Missing/disabled checks and SSRF-rejected targets are
-// likewise skipped without advancing (Engine §4.2 step 5 — the run did
-// not happen). Only an executed check advances its schedule
-// (next_run_at + last_run_at; last_job_id is left untouched — no job
-// row exists to link).
-// Returns { executed, skipped, dueRemaining, outcomes, totalWriteUnits }
-// where outcomes holds one entry per check that reached the probe stage
-// (executed or rejected with its reason) and totalWriteUnits sums the
-// charged per-check figure (cloud 9 each).
+// handles them. SSRF-rejected targets, H-03 pauses and missing targets
+// are skipped without advancing (Engine §4.2 step 5 — the run did not
+// happen). SCHEDULER-LAG SELF-HEAL (2026-12-18, scheduler.mjs header):
+// a due schedule whose check is missing, disabled, or soft-deleted is
+// NOT skipped forever — its schedule row is disabled (enabled=0,
+// next_run_at untouched), counted in `disabledSchedules`, audited as
+// 'scheduler.schedule_disabled'; repairs do not consume the execution
+// budget (the tick refetches after a repair window, seen ids excluded,
+// up to MAX_SCHEDULE_REPAIRS_PER_TICK), so stuck rows cannot starve a
+// real schedule behind them. Only an executed check advances its
+// schedule (next_run_at + last_run_at; last_job_id is left untouched —
+// no job row exists to link).
+// Returns { executed, skipped, dueRemaining, outcomes, totalWriteUnits,
+// disabledSchedules } where outcomes holds one entry per check that
+// reached the probe stage (executed or rejected with its reason),
+// `skipped` counts only skip-without-advance rows, and totalWriteUnits
+// sums the charged per-check figure (cloud 9 each).
 export async function executeDueCloudJobs({ store, now = Date.now(), transport = null, fetchImpl = undefined, budget = 10, orgId = null, validateTarget = validateTargetAddress, resolve = undefined, s1Passed = false, audit = null, enforceH03 = true, notify = null } = {}) {
-  const dueRows = await store.listDueSchedules(orgId, now, budget + 1, 'cloud_probe');
-  const dueRemaining = Math.max(0, dueRows.length - budget);
-  const due = dueRows.slice(0, budget);
   let executed = 0;
   let skipped = 0;
+  let disabledSchedules = 0;
+  let dueRemaining = 0;
   const outcomes = [];
   const h03AuditedOrgs = new Set();
+  const seenScheduleIds = new Set();
 
-  for (const schedule of due) {
-    const check = await store.get('monitoring_checks', schedule.check_id, orgId);
-    if (!check || !check.enabled) {
-      skipped += 1;
-      continue; // missing/disabled: counted, NOT advanced (Engine §4.2 step 5)
-    }
-    if (check.probe_source !== 'cloud_probe') {
-      skipped += 1;
-      continue; // agent checks belong to the dispatcher tick — no job here, NOT advanced
-    }
-    const target = await store.get('monitoring_targets', check.target_id, orgId);
-    if (!target) {
-      skipped += 1;
-      continue; // missing target: counted, NOT advanced
-    }
-    if (enforceH03) {
-      const orgChecks = await store.list('monitoring_checks', { organization_id: check.organization_id }, { limit: 500 });
-      const admission = h03AdmissionForChecks(orgChecks, check);
-      if (!admission.admit) {
-        outcomes.push({ ok: false, executed: false, checkId: check.id, targetId: target.id, reason: 'H03_PAUSED', error: admission.message, h03: admission });
-        if (!h03AuditedOrgs.has(check.organization_id)) {
-          h03AuditedOrgs.add(check.organization_id);
-          await auditSystem(store, audit, check.organization_id, 'quota.paused', 'organization', check.organization_id, { cloud_equivalents: admission.cloudEquivalents, limit: admission.cloudLimit });
+  // Window loop (scheduler.mjs header): fetch remaining-budget + seen + 1;
+  // refetch only when repairs freed slots and budget remains, so stuck
+  // rows cannot starve a real schedule. No-repair windows keep the old
+  // single-window semantics (H-03 / SSRF skips are not re-scanned).
+  for (;;) {
+    const dueRows = await store.listDueSchedules(
+      orgId, now, (budget - executed) + seenScheduleIds.size + 1, 'cloud_probe');
+    const unseen = dueRows.filter((row) => !seenScheduleIds.has(row.id));
+    const due = unseen.slice(0, Math.max(0, budget - executed));
+    dueRemaining = Math.max(0, unseen.length - due.length);
+    let repairedThisWindow = 0;
+    for (const schedule of due) {
+      seenScheduleIds.add(schedule.id);
+      // Tenant-scoped by the schedule's org: a check in another org
+      // reads as missing and the schedule is repaired, never executed
+      // cross-tenant.
+      const check = await store.get('monitoring_checks', schedule.check_id, schedule.organization_id);
+      if (scheduleCheckRepairReason(check)) {
+        if (disabledSchedules >= MAX_SCHEDULE_REPAIRS_PER_TICK) {
+          skipped += 1; // repair cap reached: stays due, next tick repairs
+          continue;
         }
-        skipped += 1;
+        await disableScheduleForUnusableCheck({ store, schedule, check, now, audit, tick: 'cloud' });
+        disabledSchedules += 1;
+        repairedThisWindow += 1;
         continue;
       }
-    }
-    // Phase 8 Round 3 (D-P7R2-4 prefer-local, ladder step 7): under
-    // quota pressure a matrix-compatible cloud check (dns_lookup today)
-    // with a fresh, in-scope agent is dispatched as an agent job instead
-    // of spending a cloud probe invocation. The check's stored
-    // probe_source is never mutated; the schedule advances with the
-    // stretch multiplier exactly as an executed cloud run would.
-    {
-      const ladder = await orgQuotaLadder(store, check.organization_id, now);
-      if (ladder.actions.preferLocal) {
-        const routed = await findPreferLocalAgent({ store, orgId: check.organization_id, check, target, now });
-        if (routed.agent) {
-          const job = preferLocalJobRow({
-            id: newId('job'), orgId: check.organization_id, check, now,
-            idempotencyKey: `job_${randomToken(12)}`,
-          });
-          await store.insert('agent_jobs', job);
-          await store.update('monitoring_schedules', schedule.id, {
-            next_run_at: now + schedule.interval_seconds * 1000 * ladder.actions.intervalMultiplier,
-            last_run_at: now,
-            last_job_id: job.id,
-            updated_at: now,
-          }, orgId);
-          await auditSystem(store, audit, check.organization_id, 'check.run', 'check', check.id, { job_id: job.id, routing: 'local_agent', quota_ladder_step: 7 }); // audit M-3: tick dispatch audit row
-          await chargeRowsWritten(store, check.organization_id, writeUnitsForRows(6), now); // audit H-2 producer
-          outcomes.push({ ok: true, executed: false, routedLocal: true, checkId: check.id, targetId: target.id, jobId: job.id, reason: 'quota_prefer_local', writeAccounting: { writeUnits: writeUnitsForRows(6) } });
-          executed += 1; // dispatched this tick; result arrives via agent ingestion
+      if (check.probe_source !== 'cloud_probe') {
+        skipped += 1;
+        continue; // agent checks belong to the dispatcher tick — no job here, NOT advanced
+      }
+      const target = await store.get('monitoring_targets', check.target_id, schedule.organization_id);
+      if (!target) {
+        skipped += 1;
+        continue; // missing target: counted, NOT advanced
+      }
+      if (enforceH03) {
+        const orgChecks = await store.list('monitoring_checks', { organization_id: check.organization_id }, { limit: 500 });
+        const admission = h03AdmissionForChecks(orgChecks, check);
+        if (!admission.admit) {
+          outcomes.push({ ok: false, executed: false, checkId: check.id, targetId: target.id, reason: 'H03_PAUSED', error: admission.message, h03: admission });
+          if (!h03AuditedOrgs.has(check.organization_id)) {
+            h03AuditedOrgs.add(check.organization_id);
+            await auditSystem(store, audit, check.organization_id, 'quota.paused', 'organization', check.organization_id, { cloud_equivalents: admission.cloudEquivalents, limit: admission.cloudLimit });
+          }
+          skipped += 1;
           continue;
         }
       }
+      // Phase 8 Round 3 (D-P7R2-4 prefer-local, ladder step 7): under
+      // quota pressure a matrix-compatible cloud check (dns_lookup today)
+      // with a fresh, in-scope agent is dispatched as an agent job instead
+      // of spending a cloud probe invocation. The check's stored
+      // probe_source is never mutated; the schedule advances with the
+      // stretch multiplier exactly as an executed cloud run would.
+      {
+        const ladder = await orgQuotaLadder(store, check.organization_id, now);
+        if (ladder.actions.preferLocal) {
+          const routed = await findPreferLocalAgent({ store, orgId: check.organization_id, check, target, now });
+          if (routed.agent) {
+            const job = preferLocalJobRow({
+              id: newId('job'), orgId: check.organization_id, check, now,
+              idempotencyKey: `job_${randomToken(12)}`,
+            });
+            await store.insert('agent_jobs', job);
+            await store.update('monitoring_schedules', schedule.id, {
+              next_run_at: now + schedule.interval_seconds * 1000 * ladder.actions.intervalMultiplier,
+              last_run_at: now,
+              last_job_id: job.id,
+              updated_at: now,
+            }, orgId);
+            await auditSystem(store, audit, check.organization_id, 'check.run', 'check', check.id, { job_id: job.id, routing: 'local_agent', quota_ladder_step: 7 }); // audit M-3: tick dispatch audit row
+            await chargeRowsWritten(store, check.organization_id, writeUnitsForRows(6), now); // audit H-2 producer
+            outcomes.push({ ok: true, executed: false, routedLocal: true, checkId: check.id, targetId: target.id, jobId: job.id, reason: 'quota_prefer_local', writeAccounting: { writeUnits: writeUnitsForRows(6) } });
+            executed += 1; // dispatched this tick; result arrives via agent ingestion
+            continue;
+          }
+        }
+      }
+      const outcome = await executeProbeJob({ check, target, store, now, transport, fetchImpl, validateTarget, resolve, s1Passed, audit, notify });
+      outcomes.push(outcome);
+      if (!outcome.executed) {
+        skipped += 1;
+        continue; // rejected target / truth violation: the run did not happen, NOT advanced
+      }
+      await store.update('monitoring_schedules', schedule.id, {
+        next_run_at: now + schedule.interval_seconds * 1000 * (await orgIntervalMultiplier(store, schedule.organization_id, now)), // ladder step 2 stretch
+        last_run_at: now,
+        updated_at: now,
+      }, orgId);
+      await chargeRowsWritten(store, check.organization_id, outcome.writeAccounting?.writeUnits || 0, now); // audit H-2 producer
+      executed += 1;
     }
-    const outcome = await executeProbeJob({ check, target, store, now, transport, fetchImpl, validateTarget, resolve, s1Passed, audit, notify });
-    outcomes.push(outcome);
-    if (!outcome.executed) {
-      skipped += 1;
-      continue; // rejected target / truth violation: the run did not happen, NOT advanced
-    }
-    await store.update('monitoring_schedules', schedule.id, {
-      next_run_at: now + schedule.interval_seconds * 1000 * (await orgIntervalMultiplier(store, schedule.organization_id, now)), // ladder step 2 stretch
-      last_run_at: now,
-      updated_at: now,
-    }, orgId);
-    await chargeRowsWritten(store, check.organization_id, outcome.writeAccounting?.writeUnits || 0, now); // audit H-2 producer
-    executed += 1;
+    if (repairedThisWindow === 0 || executed >= budget
+        || disabledSchedules >= MAX_SCHEDULE_REPAIRS_PER_TICK) break;
   }
 
   const totalWriteUnits = outcomes
     .filter((o) => o.executed || o.routedLocal)
     .reduce((sum, o) => sum + (o.writeAccounting?.writeUnits || 0), 0);
-  return { executed, skipped, dueRemaining, outcomes, totalWriteUnits };
+  return { executed, skipped, dueRemaining, outcomes, totalWriteUnits, disabledSchedules };
 }

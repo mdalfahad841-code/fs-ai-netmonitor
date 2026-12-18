@@ -76,7 +76,14 @@ export class Store {
   // advancing (skipped, next_run_at untouched) and starve this
   // tick — proven live 2026-12-14 (dispatcher created 5/10, cloud
   // executed 2/12 from a mixed 12+12 seed). Product defect, fixed
-  // here; skip-without-advance semantics unchanged.
+  // here; skip-without-advance semantics unchanged for wrong-source
+  // rows. EXCEPTION (scheduler-lag self-heal, 2026-12-18): schedules
+  // whose check row is missing are returned to BOTH ticks (LEFT JOIN
+  // in d1Store.mjs) so a tick can disable them — with an inner join
+  // they were invisible forever. Disabled/soft-deleted checks retain
+  // probe_source and surface only in their owning tick, which now
+  // disables their schedule instead of skipping it forever
+  // (scheduler.mjs header).
   async listDueSchedules(orgId, now, limit, probeSource = null) { throw new Error('Store.listDueSchedules not implemented'); }
   async countPendingEnrollmentTokens(orgId, userId) { throw new Error('Store.countPendingEnrollmentTokens not implemented'); }
   // H-04 credential storage row (DRAFT — O-3 outstanding; see agentAuth.mjs).
