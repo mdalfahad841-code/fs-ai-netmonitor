@@ -218,6 +218,25 @@ function numberAllowed(number, allowed) {
 export function validateEngineBOutput({ explanationText, packetJson, language = 'en' }) {
   const text = String(explanationText ?? '');
   const packet = packetJson || {};
+  // M-1 (2026-12-19): the exact insufficient-evidence line is a complete
+  // answer when evidence is insufficient — it must not also carry the
+  // mandatory Confidence sentence (the prompt previously demanded both,
+  // and the BN line contains no confidence label, so the validator
+  // rejected the exact line the prompt ordered). Accept it verbatim
+  // only when evidence really is insufficient; with measured facts in
+  // the packet the exact line is still a failure (it would hide them).
+  const exactLine = INSUFFICIENT_EVIDENCE[language === 'bn' ? 'bn' : 'en'];
+  if (text.trim() === exactLine) {
+    const displayLines = [
+      ...(packet.facts?.display_lines?.en || []),
+      ...(packet.facts?.display_lines?.bn || []),
+    ];
+    const evidenceInsufficient = packet.confidence === 'Insufficient evidence'
+      || (displayLines.length === 0 && !(packet.allowed_numbers || []).length);
+    return evidenceInsufficient
+      ? { verdict: 'pass', reasons: [] }
+      : { verdict: 'fail', reasons: ['insufficient-evidence line used although measured facts are in the packet'] };
+  }
   const reasons = [];
   if (!text.trim()) reasons.push('empty Engine B text');
   if (text.length > ENGINE_B_POLICY.maxModelTextChars) reasons.push('Engine B text exceeds length cap');
@@ -379,8 +398,8 @@ export function buildEngineBPrompt({ packet, question, language = 'en' }) {
     // the deterministic validator enforces).
     '- Cover at most three points, in this order: (1) observation from the card, (2) likely cause only if the card names one, (3) next step only if the card recommends one. Skip a point the card does not support; never invent one.',
     bn ? '- Use simple, everyday Bangla words. Short sentences.' : '- Use simple, everyday words. Short sentences.',
-    `- If the card contains no measured facts, reply exactly: ${INSUFFICIENT_EVIDENCE[bn ? 'bn' : 'en']}`, 
-    `- The final sentence must be exactly: Confidence: ${confidenceLabel}${bn ? '।' : '.'}`,
+    `- If the card contains no measured facts, reply exactly: ${INSUFFICIENT_EVIDENCE[bn ? 'bn' : 'en']} — that line alone is the complete answer; add nothing else, no confidence sentence.`,
+    `- Otherwise — The final sentence must be exactly: Confidence: ${confidenceLabel}${bn ? '।' : '.'}`,
     '- That confidence label must appear verbatim, exactly as written above. Do not use any other confidence wording.',
     'HARD RULES:',
     '- Write numbers ONLY from the ALLOWED NUMBERS list in the card, copied exactly as digits' + (bn ? ' in Bangla digits; never Latin digits.' : '.'),

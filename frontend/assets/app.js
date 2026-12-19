@@ -271,7 +271,7 @@ App.TOOL_DEFS = [
 /* ---- Module 02 — Network Diagnostics ---- */
 {num:1, id:"diagfull", module:"diagnostics", chip:"real", chipLabel:"REAL", open:true,
  name:L("Network Diagnostics","নেটওয়ার্ক ডায়াগনস্টিকস"),
- desc:L("One click — speed, latency, failed probes, jitter, DNS, services, verdict + fix guide","এক ক্লিক — স্পিড, লেটেন্সি, ব্যর্থ প্রোব, জিটার, DNS, সার্ভিস, রায় + ফিক্স গাইড"),
+ desc:L("One click — speed, latency, failed probes, jitter, DNS, services, verdict + fix guide","এক ক্লিক — স্পিড, ল্যাটেন্সি, ব্যর্থ প্রোব, জিটার, DNS, সার্ভিস, রায় + ফিক্স গাইড"),
  mount:function(body){
    App.note(body,"Verdict + fix guide appear in this same card. Gateway and traceroute are UNSUPPORTED in the browser — labelled below, never skipped silently.", "রায় + ফিক্স গাইড এই একই কার্ডে আসবে। গেটওয়ে আর ট্রেসরুট ব্রাউজারে UNSUPPORTED — নিচে লেবেল দেওয়া, কখনো নীরবে বাদ নয়।");
    var btn=document.createElement("button"); btn.className="btn"; btn.type="button"; btn.textContent=NM.t("btnRunDiag");
@@ -407,7 +407,7 @@ App.TOOL_DEFS = [
  }},
 {num:8, id:"bufferbloat", module:"performance", chip:"real", chipLabel:"REAL",
  name:L("Bufferbloat Test","বাফারব্লোট টেস্ট"),
- desc:L("Idle vs loaded latency, separately, with a disclosed grade","আইডল বনাম লোডেড লেটেন্সি আলাদা করে, প্রকাশিত গ্রেড সহ"),
+ desc:L("Idle vs loaded latency, separately, with a disclosed grade","আইডল বনাম লোডেড ল্যাটেন্সি আলাদা করে, প্রকাশিত গ্রেড সহ"),
  mount:function(body){
    App.note(body,"Grade thresholds (disclosed): increase under load &lt;30 ms = A, &lt;60 = B, &lt;100 = C, &lt;150 = D, else F. A browser test only — never router-level bufferbloat certification.", "গ্রেডের সীমা (প্রকাশিত): লোডে বৃদ্ধি &lt;৩০ মিলিসেকেন্ড = A, &lt;৬০ = B, &lt;১০০ = C, &lt;১৫০ = D, নইলে F। শুধু ব্রাউজার টেস্ট — কখনো রাউটার-স্তরের বাফারব্লোট সনদ নয়।");
    App.inputRow(body,"",NM.t("btnRun"),function(out){ NM.runBufferbloat(out); });
@@ -427,7 +427,7 @@ App.TOOL_DEFS = [
    var start=document.createElement("button"); start.className="btn sm"; start.type="button"; start.textContent=NM.t("btnStart");
    var stopB=document.createElement("button"); stopB.className="btn sm ghost"; stopB.type="button"; stopB.textContent=NM.t("btnStop"); stopB.disabled=true;
    var row=document.createElement("div"); row.className="rowflex"; row.appendChild(start); row.appendChild(stopB); body.appendChild(row);
-   var canvas=document.createElement("canvas"); canvas.className="chart mt-s"; canvas.width=600; canvas.height=150; canvas.setAttribute("aria-label",NM.tx("Live latency chart","লাইভ লেটেন্সি চার্ট")); body.appendChild(canvas);
+   var canvas=document.createElement("canvas"); canvas.className="chart mt-s"; canvas.width=600; canvas.height=150; canvas.setAttribute("aria-label",NM.tx("Live latency chart","লাইভ ল্যাটেন্সি চার্ট")); body.appendChild(canvas);
    var stat=document.createElement("p"); stat.className="small mt-s"; stat.textContent=NM.tx("No samples yet this session.","এই সেশনে এখনো কোনো নমুনা নেই।"); body.appendChild(stat);
    var out=document.createElement("div"); out.className="out"; body.appendChild(out);
    start.addEventListener("click", function(){

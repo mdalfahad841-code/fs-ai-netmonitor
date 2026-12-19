@@ -65,9 +65,9 @@ NM.resultBlock = function(title, rowsHTML, truth){
 };
 NM.LABEL_BN = {
   "Average (HTTPS RTT)":"গড় (HTTPS RTT)", "Min / Max":"সর্বনিম্ন / সর্বোচ্চ", "Jitter":"জিটার",
-  "Failed probes":"ব্যর্থ প্রোব", "Note":"নোট", "Idle latency":"আইডল লেটেন্সি",
-  "Loaded latency":"লোডেড লেটেন্সি", "Increase under load":"লোডে বৃদ্ধি", "Grade":"গ্রেড",
-  "Average latency":"গড় লেটেন্সি", "Plain statement":"সরাসরি কথা", "Answers":"উত্তর",
+  "Failed probes":"ব্যর্থ প্রোব", "Note":"নোট", "Idle latency":"আইডল ল্যাটেন্সি",
+  "Loaded latency":"লোডেড ল্যাটেন্সি", "Increase under load":"লোডে বৃদ্ধি", "Grade":"গ্রেড",
+  "Average latency":"গড় ল্যাটেন্সি", "Plain statement":"সরাসরি কথা", "Answers":"উত্তর",
   "Query time":"কোয়েরির সময়", "Response status":"উত্তরের স্ট্যাটাস", "Agreement":"মিল",
   "PTR":"PTR", "IP":"IP", "Approx. location":"আনুমানিক অবস্থান", "ISP":"ISP",
   "ASN / Org":"ASN / সংস্থা", "Timezone":"সময় অঞ্চল", "Name":"নাম", "Status":"স্ট্যাটাস",
@@ -179,9 +179,9 @@ NM.FIX_GUIDE = [
   "Test with a cable straight from the router to a laptop. If that works, your line is fine and the fault is Wi-Fi — see the failed probes entry.",
   "Still nothing on a cable? The fault is on your ISP's side — call them. The session report in Analytics & Reports is measured evidence you can quote."]},
 {id:"high-lat", key:"highLat", title:"High latency — ping 150 ms or more",
-  bn:"বেশি লেটেন্সি — পিং ১৫০ মিলিসেকেন্ড বা তার বেশি",
+  bn:"বেশি ল্যাটেন্সি — পিং ১৫০ মিলিসেকেন্ড বা তার বেশি",
   when:"Diagnostics shows: high latency",
-  bnWhen:"ডায়াগনস্টিকস দেখায়: বেশি লেটেন্সি",
+  bnWhen:"ডায়াগনস্টিকস দেখায়: বেশি ল্যাটেন্সি",
   bnSteps:["রাউটারের কাছে যান, বা আরও ভালো — একবার কেবল দিয়ে পরীক্ষা করুন। দূরত্ব আর দেয়ালই সবচেয়ে সাধারণ কারণ।",
   "রাউটার রিস্টার্ট করুন (৩০ সেকেন্ড পাওয়ার খুলে রাখুন), তারপর আবার টেস্ট করুন।",
   "অন্য ডিভাইসে ভারী কাজ থামান: বড় ডাউনলোড, ক্লাউড ব্যাকআপ, গেম আপডেট, 4K স্ট্রিম।",
@@ -207,10 +207,10 @@ NM.FIX_GUIDE = [
   "Move the router higher and more central if you can — one room closer often fixes loss entirely.",
   "Loss on a cable too means the fault is outside your home — report it to your ISP with the measured loss figure from the run."]},
 {id:"jitter", key:"jitter", title:"Unstable latency — jitter above 40 ms",
-  bn:"অস্থির লেটেন্সি — জিটার ৪০ মিলিসেকেন্ডের বেশি",
+  bn:"অস্থির ল্যাটেন্সি — জিটার ৪০ মিলিসেকেন্ডের বেশি",
   when:"Diagnostics shows: high jitter · calls and games stutter even though speed looks fine",
   bnWhen:"ডায়াগনস্টিকস দেখায়: বেশি জিটার · স্পিড ঠিক থাকলেও কল আর গেম আটকে যায়",
-  bnSteps:["সব ডিভাইসে আপলোড থামান: ক্লাউড ফটো ব্যাকআপ, ক্যামেরা আপলোড আর ফাইল সিঙ্ক আপলোড পথ ভরে ফেলে, আর লেটেন্সি ওঠানামা করে।",
+  bnSteps:["সব ডিভাইসে আপলোড থামান: ক্লাউড ফটো ব্যাকআপ, ক্যামেরা আপলোড আর ফাইল সিঙ্ক আপলোড পথ ভরে ফেলে, আর ল্যাটেন্সি ওঠানামা করে।",
   "পরীক্ষার সময় কল আর গেমিংয়ে কেবল ব্যবহার করুন — তারে Wi-Fi জিটার থাকে না, আর এতে সমস্যা কোথায় সেটাও প্রমাণ হয়।",
   "রাউটারে SQM বা QoS (CAKE বা fq_codel) থাকলে চালু করুন — জিটার ঠিক করার এটাই সবচেয়ে ভালো উপায়।",
   "পরীক্ষার ডিভাইসটি 5 GHz-এ আর রাউটারের কাছে রাখুন; ভিড়ের 2.4 GHz ব্যান্ডে জিটার অনেক বেশি হয়।"],
@@ -233,7 +233,7 @@ NM.FIX_GUIDE = [
   "Windows: Settings → Network & internet → your connection → DNS server assignment → Edit → Manual → turn IPv4 on → Preferred DNS 1.1.1.1, Alternate 8.8.8.8 → Save.",
   "To fix it for every device at once, set the same DNS in the router's Internet/WAN or DHCP settings (router sign-in steps are in the router entry below)."]},
 {id:"bufferbloat", key:"bufferbloat", title:"Bufferbloat — latency spikes while the line is busy",
-  bn:"বাফারব্লোট — লাইন ব্যস্ত থাকলে লেটেন্সি হঠাৎ বেড়ে যায়",
+  bn:"বাফারব্লোট — লাইন ব্যস্ত থাকলে ল্যাটেন্সি হঠাৎ বেড়ে যায়",
   when:"Diagnostics shows: heavy bufferbloat (+150 ms or more under load)",
   bnWhen:"ডায়াগনস্টিকস দেখায়: ভারী বাফারব্লোট (লোডে +১৫০ মিলিসেকেন্ড বা বেশি)",
   bnSteps:["রাউটারে SQM/QoS থাকলে চালু করুন — CAKE বা fq_codel — আর আপনার মাপা ডাউনলোড ও আপলোড স্পিডের প্রায় ৯০–৯৫% করে দিন।",
@@ -464,7 +464,7 @@ NM.speedTest = function(mode, gaugeCb, phaseCb){
 };
 
 NM.runBufferbloat = async function(out){
-  out.innerHTML='<p class="small">'+NM.tx("Measuring idle latency, then latency under load…","আইডল লেটেন্সি, তারপর লোডে লেটেন্সি মাপা হচ্ছে…")+'</p>';
+  out.innerHTML='<p class="small">'+NM.tx("Measuring idle latency, then latency under load…","আইডল ল্যাটেন্সি, তারপর লোডে ল্যাটেন্সি মাপা হচ্ছে…")+'</p>';
   var idle=await NM.httpsProbeBatch(NM.SPEED_DOWN+"1000", 10);
   var idleAvg = idle.avg;
   /* loaded: stream a download while probing */
@@ -485,7 +485,7 @@ NM.runBufferbloat = async function(out){
   var truth=NM.makeTruth({method:"https", data_quality:"measured",
     execution_state: (idleAvg!=null&&loadedAvg!=null)?"success":"partial",
     confidence: NM.confidenceFor((idle.ok.length||0)+(lok.length||0), idleAvg==null||loadedAvg==null),
-    error_info: (idleAvg==null||loadedAvg==null)? NM.tx("idle or loaded latency could not be measured","আইডল বা লোডেড লেটেন্সি মাপা যায়নি") : null});
+    error_info: (idleAvg==null||loadedAvg==null)? NM.tx("idle or loaded latency could not be measured","আইডল বা লোডেড ল্যাটেন্সি মাপা যায়নি") : null});
   out.innerHTML=NM.resultBlock(NM.tx("Bufferbloat Test","বাফারব্লোট টেস্ট"), NM.tableHTML([
     ["Idle latency", idleAvg==null? NM.tx("null — not measured","null — মাপা হয়নি") : "<b>"+idleAvg.toFixed(1)+" ms</b>"],
     ["Loaded latency", loadedAvg==null? NM.tx("null — not measured","null — মাপা হয়নি") : "<b>"+loadedAvg.toFixed(1)+" ms</b>"],
@@ -937,7 +937,7 @@ NM.runJustMe = function(out){
    Gateway + traceroute rows stay UNSUPPORTED in the browser, labelled as such. ================= */
 NM.runDiagnostics = async function(progEl, rowsEl, verdictEl, fixEl){
   var steps=[
-    {key:"ping", label:NM.tx("Latency (HTTPS RTT ×10)","লেটেন্সি (HTTPS RTT ×১০)")},
+    {key:"ping", label:NM.tx("Latency (HTTPS RTT ×10)","ল্যাটেন্সি (HTTPS RTT ×১০)")},
     {key:"speed", label:NM.tx("Speed (light test)","স্পিড (হালকা টেস্ট)")},
     {key:"jitter", label:NM.tx("Jitter & failed probes","জিটার ও ব্যর্থ প্রোব")},
     {key:"dns", label:NM.tx("DNS lookup (DoH, Google)","DNS লুকআপ (DoH, Google)")},
@@ -1016,7 +1016,7 @@ NM.runDiagnostics = async function(progEl, rowsEl, verdictEl, fixEl){
   }
   setProg(steps.length);
   var kind = verdicts.indexOf("bad")>-1? "bad" : verdicts.length? "warn" : "ok";
-  var vtext = kind==="ok"? NM.tx("Your connection looks healthy on every browser row we could run — latency, speed, jitter, failed probes and DNS all passed. Gateway and traceroute are UNSUPPORTED in the browser, not failed.","আমরা চালাতে পেরেছি এমন প্রতিটি ব্রাউজার সারিতে আপনার সংযোগ ভালো মনে হচ্ছে — লেটেন্সি, স্পিড, জিটার, ব্যর্থ প্রোব আর DNS সব পাস। গেটওয়ে আর ট্রেসরুট ব্রাউজারে UNSUPPORTED, ব্যর্থ নয়।")
+  var vtext = kind==="ok"? NM.tx("Your connection looks healthy on every browser row we could run — latency, speed, jitter, failed probes and DNS all passed. Gateway and traceroute are UNSUPPORTED in the browser, not failed.","আমরা চালাতে পেরেছি এমন প্রতিটি ব্রাউজার সারিতে আপনার সংযোগ ভালো মনে হচ্ছে — ল্যাটেন্সি, স্পিড, জিটার, ব্যর্থ প্রোব আর DNS সব পাস। গেটওয়ে আর ট্রেসরুট ব্রাউজারে UNSUPPORTED, ব্যর্থ নয়।")
     : kind==="bad"? NM.tx("No replies at all — the connection looks down. Work through the matched fixes below, starting with the router restart.","একদম কোনো সাড়া নেই — সংযোগ বন্ধ মনে হচ্ছে। নিচের মেলা সমাধানগুলো করুন, রাউটার রিস্টার্ট দিয়ে শুরু করে।")
     : NM.tx("Something needs attention — the matched fixes below are the ones your measurements point to.","কিছুতে মনোযোগ দরকার — নিচের মেলা সমাধানগুলোই আপনার মাপের দিকে ইশারা করে।");
   verdictEl.innerHTML=NM.verdictHTML(kind, "<b>"+NM.tx("Verdict:","রায়:")+"</b> "+NM.esc(vtext));
@@ -1096,19 +1096,19 @@ NM.engineA = function(question){
   }
   /* auto root-cause: latency >180 ms AND >2.2× baseline */
   if(lastLat && baseline && lastLat.avg>180 && lastLat.avg>2.2*baseline){
-    ev.push(NM.tx("Last latency ","শেষ লেটেন্সি ")+lastLat.avg.toFixed(1)+NM.tx(" ms vs session baseline median "," মিলিসেকেন্ড, সেশনের ভিত্তি মধ্যমা ")+baseline.toFixed(1)+NM.tx(" ms ("," মিলিসেকেন্ড (")+(lastLat.avg/baseline).toFixed(1)+"×)");
-    return {answer:NM.tx("Likely explanation: your latency is ","সম্ভাব্য ব্যাখ্যা: আপনার লেটেন্সি সেশনের ভিত্তির ")+(lastLat.avg/baseline).toFixed(1)+NM.tx("× the session baseline and above 180 ms. This pattern usually means congestion or a weak Wi-Fi link right now — not the line itself. Try a cable test (Fix Guide: High latency) and re-run diagnostics. This is a deterministic rule from measured session evidence, not a model judgement."," গুণ আর ১৮০ মিলিসেকেন্ডের বেশি। এই ধরণের মানে সাধারণত এখন ভিড় বা দুর্বল Wi-Fi লিংক — লাইন নিজে নয়। কেবল দিয়ে পরীক্ষা করুন (ফিক্স গাইড: বেশি লেটেন্সি) আর আবার ডায়াগনস্টিকস চালান। এটি মাপা সেশন প্রমাণের নির্ধারিত নিয়ম, মডেলের বিচার নয়।"),
+    ev.push(NM.tx("Last latency ","শেষ ল্যাটেন্সি ")+lastLat.avg.toFixed(1)+NM.tx(" ms vs session baseline median "," মিলিসেকেন্ড, সেশনের ভিত্তি মধ্যমা ")+baseline.toFixed(1)+NM.tx(" ms ("," মিলিসেকেন্ড (")+(lastLat.avg/baseline).toFixed(1)+"×)");
+    return {answer:NM.tx("Likely explanation: your latency is ","সম্ভাব্য ব্যাখ্যা: আপনার ল্যাটেন্সি সেশনের ভিত্তির ")+(lastLat.avg/baseline).toFixed(1)+NM.tx("× the session baseline and above 180 ms. This pattern usually means congestion or a weak Wi-Fi link right now — not the line itself. Try a cable test (Fix Guide: High latency) and re-run diagnostics. This is a deterministic rule from measured session evidence, not a model judgement."," গুণ আর ১৮০ মিলিসেকেন্ডের বেশি। এই ধরণের মানে সাধারণত এখন ভিড় বা দুর্বল Wi-Fi লিংক — লাইন নিজে নয়। কেবল দিয়ে পরীক্ষা করুন (ফিক্স গাইড: বেশি ল্যাটেন্সি) আর আবার ডায়াগনস্টিকস চালান। এটি মাপা সেশন প্রমাণের নির্ধারিত নিয়ম, মডেলের বিচার নয়।"),
       confidence:NM.tx("Likely explanation","সম্ভাব্য ব্যাখ্যা"), evidence:ev, neurons:0};
   }
   if(/latency|slow|lag|ping/i.test(q) && lastLat){
-    ev.push(NM.tx("Last latency ","শেষ লেটেন্সি ")+lastLat.avg.toFixed(1)+NM.tx(" ms"," মিলিসেকেন্ড")+(baseline? NM.tx(" · session baseline median "," · সেশনের ভিত্তি মধ্যমা ")+baseline.toFixed(1)+NM.tx(" ms"," মিলিসেকেন্ড"):""));
-    var verdict = lastLat.avg>=150? NM.tx("Your latency is high (","আপনার লেটেন্সি বেশি (")+lastLat.avg.toFixed(1)+NM.tx(" ms). The Fix Guide entry “High latency” matches this measurement."," মিলিসেকেন্ড)। ফিক্স গাইডের “বেশি লেটেন্সি” এন্ট্রি এই মাপের সাথে মেলে।")
-      : NM.tx("Your latency is ","আপনার লেটেন্সি ")+lastLat.avg.toFixed(1)+NM.tx(" ms — inside the normal range for a browser HTTPS RTT measurement."," মিলিসেকেন্ড — ব্রাউজার HTTPS RTT মাপের স্বাভাবিক সীমার ভিতরে।");
+    ev.push(NM.tx("Last latency ","শেষ ল্যাটেন্সি ")+lastLat.avg.toFixed(1)+NM.tx(" ms"," মিলিসেকেন্ড")+(baseline? NM.tx(" · session baseline median "," · সেশনের ভিত্তি মধ্যমা ")+baseline.toFixed(1)+NM.tx(" ms"," মিলিসেকেন্ড"):""));
+    var verdict = lastLat.avg>=150? NM.tx("Your latency is high (","আপনার ল্যাটেন্সি বেশি (")+lastLat.avg.toFixed(1)+NM.tx(" ms). The Fix Guide entry “High latency” matches this measurement."," মিলিসেকেন্ড)। ফিক্স গাইডের “বেশি ল্যাটেন্সি” এন্ট্রি এই মাপের সাথে মেলে।")
+      : NM.tx("Your latency is ","আপনার ল্যাটেন্সি ")+lastLat.avg.toFixed(1)+NM.tx(" ms — inside the normal range for a browser HTTPS RTT measurement."," মিলিসেকেন্ড — ব্রাউজার HTTPS RTT মাপের স্বাভাবিক সীমার ভিতরে।");
     return {answer:verdict, confidence: lastLat.avg>=150? NM.tx("Likely explanation","সম্ভাব্য ব্যাখ্যা"):NM.tx("Confirmed observation","নিশ্চিত পর্যবেক্ষণ"), evidence:ev, neurons:0};
   }
   if(/jitter|stutter|call|game/i.test(q) && lastJit){
     ev.push(NM.tx("Last jitter ","শেষ জিটার ")+(lastJit.jitter==null?NM.tx("not measured","মাপা হয়নি"):lastJit.jitter.toFixed(1)+NM.tx(" ms"," মিলিসেকেন্ড"))+NM.tx(" · failed probes "," · ব্যর্থ প্রোব ")+lastJit.failed+"/"+lastJit.total);
-    return {answer: (lastJit.jitter!=null && lastJit.jitter>40)? NM.tx("Possible explanation: jitter above 40 ms makes calls and games stutter even when speed looks fine. Pause uploads on every device, or use a cable — see Fix Guide: Unstable latency.","হতে পারে এমন ব্যাখ্যা: ৪০ মিলিসেকেন্ডের বেশি জিটারে স্পিড ঠিক থাকলেও কল আর গেম আটকে যায়। সব ডিভাইসে আপলোড থামান, বা কেবল ব্যবহার করুন — ফিক্স গাইড দেখুন: অস্থির লেটেন্সি।")
+    return {answer: (lastJit.jitter!=null && lastJit.jitter>40)? NM.tx("Possible explanation: jitter above 40 ms makes calls and games stutter even when speed looks fine. Pause uploads on every device, or use a cable — see Fix Guide: Unstable latency.","হতে পারে এমন ব্যাখ্যা: ৪০ মিলিসেকেন্ডের বেশি জিটারে স্পিড ঠিক থাকলেও কল আর গেম আটকে যায়। সব ডিভাইসে আপলোড থামান, বা কেবল ব্যবহার করুন — ফিক্স গাইড দেখুন: অস্থির ল্যাটেন্সি।")
       : NM.tx("Confirmed observation: jitter is ","নিশ্চিত পর্যবেক্ষণ: জিটার ")+(lastJit.jitter==null?NM.tx("not measured","মাপা হয়নি"):lastJit.jitter.toFixed(1)+NM.tx(" ms"," মিলিসেকেন্ড"))+NM.tx(", inside the normal range.",", স্বাভাবিক সীমার ভিতরে।"),
       confidence: (lastJit.jitter!=null && lastJit.jitter>40)? NM.tx("Possible explanation","হতে পারে এমন ব্যাখ্যা"):NM.tx("Confirmed observation","নিশ্চিত পর্যবেক্ষণ"), evidence:ev, neurons:0};
   }
@@ -1126,12 +1126,12 @@ NM.engineA = function(question){
   }
   /* generic: summarise what exists */
   var parts=[];
-  if(lastLat) parts.push(NM.tx("latency ","লেটেন্সি ")+lastLat.avg.toFixed(1)+NM.tx(" ms"," মিলিসেকেন্ড"));
+  if(lastLat) parts.push(NM.tx("latency ","ল্যাটেন্সি ")+lastLat.avg.toFixed(1)+NM.tx(" ms"," মিলিসেকেন্ড"));
   if(lastSpd) parts.push(NM.tx("download ","ডাউনলোড ")+lastSpd.down.toFixed(1)+" Mbps");
   if(lastJit) parts.push(NM.tx("jitter ","জিটার ")+(lastJit.jitter==null?"—":lastJit.jitter.toFixed(1)+NM.tx(" ms"," মিলিসেকেন্ড"))+NM.tx(", failed probes ",", ব্যর্থ প্রোব ")+lastJit.failed+"/"+lastJit.total);
   if(diag) parts.push(NM.tx("diagnostics verdict ","ডায়াগনস্টিকস রায় ")+diag.kind);
   ev.push(parts.join(" · "));
-  return {answer:NM.tx("From this session's measurements: ","এই সেশনের মাপ থেকে: ")+parts.join(" · ")+NM.tx(". Ask about latency, speed, jitter, or the diagnostics verdict for a focused answer. Engine A only answers from measured evidence — it never guesses.","। নির্দিষ্ট উত্তরের জন্য লেটেন্সি, স্পিড, জিটার বা ডায়াগনস্টিকস রায় সম্পর্কে জিজ্ঞেস করুন। Engine A শুধু মাপা প্রমাণ থেকে উত্তর দেয় — কখনো অনুমান করে না।"),
+  return {answer:NM.tx("From this session's measurements: ","এই সেশনের মাপ থেকে: ")+parts.join(" · ")+NM.tx(". Ask about latency, speed, jitter, or the diagnostics verdict for a focused answer. Engine A only answers from measured evidence — it never guesses.","। নির্দিষ্ট উত্তরের জন্য ল্যাটেন্সি, স্পিড, জিটার বা ডায়াগনস্টিকস রায় সম্পর্কে জিজ্ঞেস করুন। Engine A শুধু মাপা প্রমাণ থেকে উত্তর দেয় — কখনো অনুমান করে না।"),
     confidence:NM.tx("Confirmed observation","নিশ্চিত পর্যবেক্ষণ"), evidence:ev, neurons:0};
 };
 })();

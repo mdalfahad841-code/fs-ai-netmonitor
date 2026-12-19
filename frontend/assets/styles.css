@@ -38,12 +38,13 @@ p{margin:.4rem 0}
 /* ---- shell: top bar, search row, content column, bottom nav ---- */
 .col{max-width:880px;margin:0 auto;padding-left:20px;padding-right:20px}
 .topband{background:linear-gradient(to bottom,var(--band) 0 86px,transparent 86px)}
-.shellgrid{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand pill" "search lang";column-gap:14px;row-gap:18px;padding-top:16px}
+.shellgrid{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand pill" "back back" "search lang";column-gap:14px;row-gap:10px;padding-top:16px}
+.backlink{grid-area:back;justify-self:start;display:inline-flex;align-items:center;min-height:48px;font-weight:700;font-size:.9rem;text-decoration:none;color:var(--accent-text)}
+.backlink:hover{text-decoration:underline}
 .brand{grid-area:brand;display:flex;gap:12px;align-items:center;min-height:54px}
 .brand .mark{width:48px;height:48px;border-radius:13px;background:linear-gradient(135deg,#3478F6,#2868E8);color:#fff;display:grid;place-items:center;font-weight:850;font-size:1.35rem;flex:0 0 auto}
 .brandtext b{display:block;font-size:1.12rem;letter-spacing:.04em;line-height:1.2}
 .brandtext span{display:block;font-size:.66rem;color:var(--muted);letter-spacing:.14em;font-weight:700;margin-top:2px}
-.brandtext .brand-narrow,.brandtext .brandsub-narrow{display:none}
 .syspill{grid-area:pill;align-self:center;display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:14px;padding:0 26px;min-height:52px;background:var(--surface);font-weight:700;font-size:.92rem;color:var(--muted)}
 .syspill .dot{width:10px;height:10px;border-radius:50%;background:var(--skip);flex:0 0 auto}
 .syspill.ok{color:var(--ok)} .syspill.ok .dot{background:var(--ok)}
@@ -223,13 +224,13 @@ footer.site a{color:var(--ink);display:inline-flex;align-items:center;min-height
 }
 @media (max-width:680px){
   .topband{background:linear-gradient(to bottom,var(--band) 0 72px,transparent 72px)}
-  .shellgrid{grid-template-areas:"brand pill" "search lang";row-gap:14px;padding-top:12px}
+  .shellgrid{grid-template-areas:"brand pill" "back back" "search lang";row-gap:8px;padding-top:12px}
   .brand{min-height:48px}
   .brand .mark{width:42px;height:42px;border-radius:11px;font-size:1.15rem}
-  .brandtext .brand-wide,.brandtext .brandsub-wide{display:none}
-  .brandtext .brand-narrow,.brandtext .brandsub-narrow{display:block}
-  .brandtext b{font-size:.98rem;white-space:nowrap}
-  .brandtext span{font-size:.56rem;letter-spacing:.07em;white-space:nowrap}
+  .brand{gap:9px;min-width:0}
+  .brandtext{min-width:0}
+  .brandtext b{font-size:.92rem;white-space:nowrap}
+  .brandtext span{font-size:.52rem;letter-spacing:.05em;white-space:nowrap}
   .syspill{display:none}
   .langwrap{gap:8px;align-self:center}
   .langbtn{min-height:48px;min-width:0;padding:8px 14px;border-radius:12px}

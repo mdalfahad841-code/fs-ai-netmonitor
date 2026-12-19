@@ -68,7 +68,10 @@ ok(en.aiAsk === 'Analyze' && bn.aiAsk === 'বিশ্লেষণ করুন
 ok(bn.kpiLat === 'ল্যাটেন্সি', 'latency BN spelling, no misleading (পিং)');
 ok(!bn.kpiLat.includes('পিং'), 'latency never labelled ping (HTTPS RTT is not ICMP)');
 ok(en.kpiDown === 'Download' && en.kpiUp === 'Upload' && en.kpiLat === 'Latency' && en.kpiJit === 'Jitter', 'KPI labels EN kept');
-ok(en.healthUnknown.includes('Unknown'), 'status stays truthful Unknown, not Ready-to-test');
+// Cleanup Part 2 (2026-12-19, owner merged objectives): ready-state wording
+// adopted ONLY with truth subtitle + grey pill; see test_cleanup_part2.mjs.
+ok(en.healthUnknown === 'Ready to test' && bn.healthUnknown === 'পরীক্ষার জন্য প্রস্তুত', 'ready-state EN/BN (Part 2)');
+ok(en.healthWhy.includes('No measurements yet'), 'ready-state truth subtitle EN');
 ok(en.aiNoEvidence === 'Insufficient evidence. Run diagnostics first.', 'exact insufficient line EN (frontend)');
 ok(bn.aiNoEvidence === 'পর্যাপ্ত তথ্য নেই। আগে ডায়াগনস্টিক রান করুন।', 'exact insufficient line BN (frontend)');
 ok(en.aiNoEvidence === INSUFFICIENT_EVIDENCE.en && bn.aiNoEvidence === INSUFFICIENT_EVIDENCE.bn, 'frontend/backend insufficient lines identical');

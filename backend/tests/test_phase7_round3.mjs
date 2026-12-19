@@ -54,7 +54,7 @@ const sandbox = { window: {} };
 vm.runInNewContext(fe('assets/i18n.js'), sandbox);
 const en = sandbox.window.NM_I18N.en; const bn = sandbox.window.NM_I18N.bn;
 eq(Object.keys(en).sort().join(','), Object.keys(bn).sort().join(','), 'i18n: EN/BN key parity');
-eq(Object.keys(en).length, 262, 'i18n: 262 keys per language (128 + 69 design-pack MATCH keys 2026-12-18 + 65 account-UI keys 2026-12-18)');
+eq(Object.keys(en).length, 265, 'i18n: 265 keys per language (262 + 3 cleanup Part 2 keys 2026-12-19: backToStudio, transparencyTitle, transparencySub)');
 const hooks = [...indexHtml.matchAll(/data-i18n(?:-ph)?="(\w+)"/g)].map((m) => m[1]);
 ok(hooks.length >= 70, 'i18n: at least 70 data-i18n hooks in index.html');
 eq(hooks.filter((h) => !(h in en) || !(h in bn)).length, 0, 'i18n: every hook has EN+BN string');
