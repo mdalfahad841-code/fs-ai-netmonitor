@@ -1982,7 +1982,16 @@ export async function systemHealth(ctx) {
 }
 
 export async function systemVersion(ctx) {
-  return ok({ version: RELEASE_VERSION, api: 'v1', phase: 'FS AI NetMonitor v1.0.0 — first production release' });
+  // Snippet-apply 2026-12-19: the only 5-minute cache in the API. This
+  // is static, non-personal reference data (release version), never a
+  // measurement, so a cached copy cannot present stale data as fresh.
+  // Every other API response is no-store (router.mjs dispatch wrapper):
+  // authenticated/personal answers and measurements are never cached.
+  return ok(
+    { version: RELEASE_VERSION, api: 'v1', phase: 'FS AI NetMonitor v1.0.0 — first production release' },
+    200,
+    { 'Cache-Control': 'public, max-age=300' },
+  );
 }
 
 // --- Audit-log read (admin+ only; members get 404 — T-ISO-04) ---

@@ -356,6 +356,14 @@ export function buildEngineBAnswerCard({ packet, language = 'en' }) {
   return card.join('\n');
 }
 
+// Snippet-apply 2026-12-19: exact insufficient-evidence lines (owner
+// snippet). Used verbatim when evidence is missing/null; the frontend
+// aiNoEvidence strings carry the same lines (parity pinned by tests).
+export const INSUFFICIENT_EVIDENCE = Object.freeze({
+  en: 'Insufficient evidence. Run diagnostics first.',
+  bn: 'পর্যাপ্ত তথ্য নেই। আগে ডায়াগনস্টিক রান করুন।',
+});
+
 export function buildEngineBPrompt({ packet, question, language = 'en' }) {
   const bn = language === 'bn';
   const languageName = bn ? 'Bangla' : 'English';
@@ -365,6 +373,13 @@ export function buildEngineBPrompt({ packet, question, language = 'en' }) {
     `Rewrite the answer card below in ${languageName}, in your own words.`,
     'OUTPUT FORMAT — follow it exactly:',
     '- Write a few short sentences, briefly. No heading, no list, no JSON, no markdown.',
+    // Snippet-apply 2026-12-19: observation / likely cause / next step,
+    // at most three points, inside the validated sentence format (a
+    // literal bullet list would break the confidence-sentence format
+    // the deterministic validator enforces).
+    '- Cover at most three points, in this order: (1) observation from the card, (2) likely cause only if the card names one, (3) next step only if the card recommends one. Skip a point the card does not support; never invent one.',
+    bn ? '- Use simple, everyday Bangla words. Short sentences.' : '- Use simple, everyday words. Short sentences.',
+    `- If the card contains no measured facts, reply exactly: ${INSUFFICIENT_EVIDENCE[bn ? 'bn' : 'en']}`, 
     `- The final sentence must be exactly: Confidence: ${confidenceLabel}${bn ? '।' : '.'}`,
     '- That confidence label must appear verbatim, exactly as written above. Do not use any other confidence wording.',
     'HARD RULES:',

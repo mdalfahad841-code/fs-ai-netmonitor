@@ -210,6 +210,20 @@ const ROLE_RANK = { member: 1, admin: 2, owner: 3 };
 // { store, rateLimiter, quotaConfig, encryptionKeyAvailable, allowedOrigins }.
 // Returns { status, headers, body }.
 export async function dispatch(deps, request) {
+  const result = await dispatchInner(deps, request);
+  // Snippet-apply 2026-12-19 (cache safety): API responses are
+  // authenticated/personal or measurements unless a handler explicitly
+  // marks static reference data cacheable (system/version, 5 min).
+  // Default everything else to no-store so no shared/browser cache can
+  // serve a stale measurement as fresh or leak a personal answer.
+  const headers = { ...(result.headers || {}) };
+  if (!Object.keys(headers).some((k) => k.toLowerCase() === 'cache-control')) {
+    headers['Cache-Control'] = 'no-store';
+  }
+  return { ...result, headers };
+}
+
+async function dispatchInner(deps, request) {
   const requestId = newRequestId();
   const { method, pathname, query = {}, headers = {}, body = null, ip = '0.0.0.0' } = request;
   const now = Date.now();

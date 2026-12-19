@@ -21,6 +21,13 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"FS AI NetMonitor","url":"https://fs-ai-netmonitor.pages.dev/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":["en","bn"],"description":"Free network monitoring and diagnostics by FS AI. Every result carries its source, method, quality and state; unmeasured values are never guessed. English + Bangla.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"FS AI","url":"https://fs-ai-bd.pages.dev/"},"featureList":["Network diagnostics with measurement source and method","DNS, SSL and HTTP tools","Scheduled monitoring checks","Saved measurement history with an account","English and Bangla interface"]}
 </script>
+<meta name="theme-color" content="#0A1626">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NetMonitor">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233478F6'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='36' font-weight='700' fill='white' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
 <script src="assets/theme-init.js"></script>
 <link rel="stylesheet" href="assets/styles.css">
@@ -75,7 +82,7 @@
       <div class="card kpi"><div class="klabel" data-i18n="kpiLat">Latency</div><div class="kval" id="kpiLat">—</div><div class="ksub"><span id="kpiLatSub" data-i18n="kpiNone">Not measured</span></div></div>
       <div class="card kpi"><div class="klabel" data-i18n="kpiJit">Jitter</div><div class="kval" id="kpiJit">—</div><div class="ksub"><span id="kpiJitSub" data-i18n="kpiNone">Not measured</span></div></div>
     </div>
-    <button class="btn mobile-cta" type="button" data-goto-tool="tool-diagfull" data-i18n="btnRunDiag">Run full diagnostics</button>
+    <button class="btn mobile-cta" type="button" data-goto-tool="tool-diagfull" data-i18n="btnRunDiag">Run Full Diagnostics</button>
     <div class="card recent">
       <div class="cardhead">
         <h2 data-i18n="recentTitle">Recent activity</h2>
@@ -227,8 +234,8 @@
       <h2 class="hero-title" data-i18n="aiAskTitle">Ask about a measured result</h2>
       <p class="small" data-i18n="aiExample">Example: Why did HTTPS latency increase?</p>
       <div class="rowflex inputrow">
-        <input type="text" id="aiInput" data-i18n-ph="aiPlaceholder" placeholder="Ask a question about your diagnostics…" aria-label="Ask the AI assistant" data-i18n-aria="btnAskAi">
-        <button class="btn" type="button" id="aiAskBtn" data-i18n="aiAsk">Ask AI</button>
+        <input type="text" id="aiInput" data-i18n-ph="aiPlaceholder" placeholder="Ask about your test results…" aria-label="Ask the AI assistant" data-i18n-aria="btnAskAi">
+        <button class="btn" type="button" id="aiAskBtn" data-i18n="aiAsk">Analyze</button>
       </div>
       <p class="small" data-i18n="aiBody">Engine A answers only from measurements. It never guesses, never runs a scan without your permission, and never changes network settings. Engine B model explanations run within a small daily free allowance; Bangla explanations are Granite-only.</p>
     </div>
